@@ -1,0 +1,3391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hyper Trading Bot — Deriv (New API)</title>
+    <style>
+        :root {
+            --bg: #0b0b0d;
+            --panel: #141416;
+            --field: #1d1d20;
+            --field2: #232326;
+            --text: #e8e8ea;
+            --muted: #8b8b93;
+            --accent: #ff444f;
+            --green: #20c997;
+            --red: #ff5a5f;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            padding: 20px;
+        }
+        .wrap {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .warn {
+            background: #1a1416;
+            border: 1px solid #3a2226;
+            color: #f2b8bb;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .warn a {
+            color: var(--accent);
+        }
+        .panel {
+            background: var(--panel);
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            border: 1px solid #232327;
+        }
+        .grid {
+            display: grid;
+            gap: 14px;
+        }
+        .g4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+        .g3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        .g2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        @media(max-width:800px) {
+            .g4,
+            .g3,
+            .g2 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        label {
+            display: block;
+            font-size: 11px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+        select,
+        input {
+            width: 100%;
+            background: var(--field);
+            border: 1px solid #2a2a2e;
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        select:focus,
+        input:focus {
+            border-color: var(--accent);
+        }
+        input:disabled,
+        select:disabled {
+            opacity: .5;
+        }
+        .field {
+            position: relative;
+        }
+        .help-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 14px;
+            flex: none;
+        }
+        .startbtn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: .03em;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(180deg, #ff5a63, var(--accent));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .startbtn.stop {
+            background: linear-gradient(180deg, #3a3a3f, #26262a);
+        }
+        .startbtn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+        .connectRow {
+            display: flex;
+            gap: 10px;
+            align-items: end;
+        }
+        .connectRow .field {
+            flex: 1;
+        }
+        .btn {
+            background: var(--field2);
+            border: 1px solid #333;
+            color: var(--text);
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+        .statusdot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--red);
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .statusdot.on {
+            background: var(--green);
+        }
+        .statline {
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+        @media(max-width:900px) {
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        .stat {
+            background: var(--field);
+            border-radius: 8px;
+            padding: 10px 12px;
+            text-align: center;
+        }
+        .stat b {
+            display: block;
+            font-size: 16px;
+            margin-top: 4px;
+        }
+        .stat span {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--muted);
+            letter-spacing: .05em;
+        }
+        .pos {
+            color: var(--green);
+        }
+        .neg {
+            color: var(--red);
+        }
+        .digits {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .digit {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--field2);
+            color: var(--muted);
+        }
+        .digit.even {
+            color: #20c997;
+        }
+        .digit.odd {
+            color: #ffb84d;
+        }
+        .log {
+            background: #000;
+            border-radius: 8px;
+            padding: 10px 12px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            color: #8effa1;
+            border: 1px solid #222;
+        }
+        .log div {
+            margin-bottom: 3px;
+            white-space: pre-wrap;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--muted);
+            margin: 0 0 14px;
+        }
+
+        .account-switcher {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+        .acc-card {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            background: var(--field);
+            border: 2px solid #2a2a2e;
+            border-radius: 10px;
+            padding: 10px 16px;
+            cursor: pointer;
+            transition: border-color .18s, background .18s;
+            min-width: 160px;
+            flex: 1;
+        }
+        .acc-card:hover {
+            border-color: #555;
+        }
+        .acc-card.active-demo {
+            border-color: #ffb84d;
+            background: #1e1c14;
+        }
+        .acc-card.active-real {
+            border-color: var(--green);
+            background: #111e17;
+        }
+        .acc-card .acc-type {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+        .acc-card .acc-type.demo {
+            color: #ffb84d;
+        }
+        .acc-card .acc-type.real {
+            color: var(--green);
+        }
+        .acc-card .acc-id {
+            font-size: 13px;
+            color: var(--text);
+            font-weight: 600;
+            margin-top: 1px;
+        }
+        .acc-card .acc-bal {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .acc-card .acc-cur {
+            font-size: 10px;
+            color: var(--muted);
+        }
+        .no-accounts {
+            color: var(--muted);
+            font-size: 13px;
+            padding: 8px 0;
+        }
+        .real-warn {
+            background: #1a1200;
+            border: 1px solid #4a3500;
+            color: #ffb84d;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .real-warn.hidden {
+            display: none !important;
+        }
+
+        .trade-patterns-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 10px;
+            margin-top: 4px;
+        }
+        .pattern-chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            border-bottom: 1px solid #2a2a2e;
+            padding-bottom: 12px;
+            min-height: 44px;
+        }
+        .pattern-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #232326;
+            border: 1px solid #35353a;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 13px;
+            color: var(--text);
+            font-weight: 500;
+            cursor: default;
+        }
+        .pattern-chip .chip-remove {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            transition: color .15s;
+        }
+        .pattern-chip .chip-remove:hover {
+            color: var(--accent);
+        }
+        .add-pattern-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: var(--accent);
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+            transition: background .15s;
+        }
+        .add-pattern-btn:hover {
+            background: #e03040;
+        }
+
+        .digit-pad-section {
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 2;
+            padding: 16px;
+            border: 1px solid #2a2a2e;
+            border-radius: 12px;
+            background: var(--field2);
+        }
+        .digit-pad-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .digit-pad-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+        .digit-pad-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(52px, 1fr));
+            gap: 10px;
+            max-width: 430px;
+        }
+        .digit-pad-btn {
+            min-height: 58px;
+            border: 1px solid #3a3a40;
+            border-radius: 10px;
+            background: #202126;
+            color: var(--text);
+            font-size: 22px;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .05s, background .12s, border-color .12s;
+        }
+        .digit-pad-btn:hover { border-color: var(--accent); }
+        .digit-pad-btn:active { transform: scale(.96); background: var(--accent); }
+        .digit-pad-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+        @media (max-width: 480px) {
+            .digit-pad-grid { grid-template-columns: repeat(5, 1fr); gap: 7px; }
+            .digit-pad-btn { min-height: 54px; }
+        }
+
+        .grouped-section {
+            margin-top: 14px;
+            border-top: 1px solid #2a2a2e;
+            padding-top: 14px;
+        }
+        .grouped-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .grouped-section-header .label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+        }
+        .upload-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .upload-row input[type="file"] {
+            display: none;
+        }
+        .upload-row .file-label {
+            background: var(--field2);
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text);
+            transition: border-color .15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .upload-row .file-label:hover {
+            border-color: #555;
+        }
+        .upload-row .file-name {
+            font-size: 12px;
+            color: var(--muted);
+            max-width: 160px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background .15s;
+        }
+        .btn-sm.danger {
+            background: #3a1a1a;
+            color: #ff6b6b;
+        }
+        .btn-sm.danger:hover {
+            background: #4a2222;
+        }
+        .btn-sm.ghost {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid #333;
+        }
+        .btn-sm.ghost:hover {
+            border-color: #555;
+            color: var(--text);
+        }
+        .btn-sm.primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-sm.primary:hover {
+            background: #e03040;
+        }
+        .btn-sm:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        .group-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 6px;
+        }
+        .group-card {
+            background: var(--field);
+            border: 1px solid #2a2a2e;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+        .group-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .group-card-header .group-id {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: .03em;
+            font-family: monospace;
+        }
+        .group-card-header .group-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .group-card .group-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .group-card .group-chips .pattern-chip {
+            background: #1a1a1e;
+            border-color: #3a3a3f;
+        }
+        .group-empty {
+            color: var(--muted);
+            font-size: 13px;
+            padding: 10px 0;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.hidden {
+            display: none !important;
+        }
+        .modal-box {
+            background: #232326;
+            border-radius: 12px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, .6);
+        }
+        .modal-header {
+            background: var(--accent);
+            padding: 22px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+        }
+        .modal-body {
+            padding: 24px;
+        }
+        .modal-body p {
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.65;
+            margin: 0 0 16px;
+        }
+        .modal-body p:last-child {
+            margin-bottom: 0;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .modal-field-row {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .modal-field {
+            flex: 1;
+            min-width: 120px;
+        }
+        .modal-field label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .modal-field select,
+        .modal-field input {
+            background: #1a1a1d;
+            border: none;
+            border-bottom: 2px solid #444;
+            border-radius: 0;
+            padding: 8px 4px;
+            color: var(--text);
+            font-size: 14px;
+            width: 100%;
+            outline: none;
+        }
+        .modal-field select:focus,
+        .modal-field input:focus {
+            border-bottom-color: var(--accent);
+        }
+        .modal-btn-cancel {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            cursor: pointer;
+            padding: 10px 16px;
+            text-transform: uppercase;
+        }
+        .modal-btn-cancel:hover {
+            color: var(--text);
+        }
+        .modal-btn-add {
+            background: #fff;
+            color: #111;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            cursor: pointer;
+            padding: 10px 24px;
+            text-transform: uppercase;
+        }
+        .modal-btn-add:hover {
+            background: #eee;
+        }
+        .modal-header.grey {
+            background: #3a3a3f;
+        }
+
+        .import-status {
+            font-size: 12px;
+            color: var(--muted);
+            padding: 4px 0;
+        }
+        .import-status .ok {
+            color: var(--green);
+        }
+        .import-status .err {
+            color: var(--red);
+        }
+
+        .group-settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            margin-top: 10px;
+            padding: 10px 0;
+            border-top: 1px solid #2a2a2e;
+        }
+        .group-settings .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text);
+        }
+        .group-settings .setting-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .group-settings .setting-item input[type="number"] {
+            width: 80px;
+            padding: 6px 8px;
+            background: var(--field);
+            border: 1px solid #2a2a2e;
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .stake-list-row {
+            display: none;
+        }
+        .stake-list-row.visible {
+            display: grid;
+        }
+
+        .virtual-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .virtual-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .virtual-checkbox label {
+            text-transform: none;
+            font-weight: 500;
+            color: var(--text);
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* Alternate Numbers display */
+        .alternate-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+            padding: 10px 14px;
+            background: #1a1a1e;
+            border-radius: 8px;
+            border: 1px solid #2a2a2e;
+            margin-bottom: 10px;
+        }
+        .alternate-display .alt-stat {
+            text-align: center;
+            min-width: 70px;
+        }
+        .alternate-display .alt-stat .alt-val {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ffb84d;
+            transition: color 0.1s;
+        }
+        .alternate-display .alt-stat .alt-lbl {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        .alternate-display .alt-phase {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+        .alt-phase.detecting {
+            background: #1a1a2e;
+            color: #8b8bf0;
+            border: 1px solid #2a2a5e;
+        }
+        .alt-phase.waiting {
+            background: #1a1e14;
+            color: #d4a843;
+            border: 1px solid #3a3520;
+        }
+        .alt-phase.ready {
+            background: #141e17;
+            color: #20c997;
+            border: 1px solid #1a3a2a;
+        }
+        .alt-info {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.5;
+            margin-top: 4px;
+            flex-basis: 100%;
+        }
+        /* visual flash class */
+        .alt-flash {
+            color: #ff444f !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+
+        <div class="warn">
+            ⚡ <b>New Deriv API</b> — Connection uses REST (OTP). Keep page focused for Hyper Mode.
+            <br><a href="https://developers.deriv.com/" target="_blank">Register App</a> → numeric App ID + Bearer token.
+        </div>
+
+        <!-- CONNECTION -->
+        <div class="panel">
+            <h3>Connection</h3>
+            <div class="connectRow">
+                <div class="field">
+                    <label>App ID <span style="color:#666;font-weight:400;">(numeric, registered)</span></label>
+                    <input id="appId" placeholder="e.g. 12345">
+                </div>
+                <div class="field">
+                    <label>API Token <span style="color:#666;font-weight:400;">(Bearer / PAT)</span></label>
+                    <input id="apiToken" type="password" placeholder="Your authorization token">
+                </div>
+                <button class="btn primary" id="connectBtn">Connect</button>
+            </div>
+
+            <div id="accountSwitcherWrap" class="hidden">
+                <div style="margin-top:14px; margin-bottom:6px;">
+                    <label style="margin-bottom:4px;">Select Trading Account</label>
+                    <div class="account-switcher" id="accountSwitcher">
+                        <div class="no-accounts">No accounts found.</div>
+                    </div>
+                </div>
+                <div class="real-warn hidden" id="realWarn">
+                    ⚠️ <b>Real account selected.</b> Trades will use real funds. Please trade responsibly.
+                </div>
+            </div>
+
+            <div class="statline">
+                <span class="statusdot" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+                &nbsp;|&nbsp;
+                <span id="activeAccLabel" style="color:var(--muted);">No account selected</span>
+                &nbsp;|&nbsp; Balance: <b id="balanceText" style="color:#fff;">--</b>
+            </div>
+        </div>
+
+        <!-- PARAMETERS -->
+        <div class="panel">
+            <h3>Hyper Trading Parameters</h3>
+
+            <div class="grid g2" style="margin-bottom:14px;">
+                <div class="field">
+                    <label>Market</label>
+                    <select id="market">
+                        <option value="R_10">Vol. 10 Index</option>
+                        <option value="R_25">Vol. 25 Index</option>
+                        <option value="R_50">Vol. 50 Index</option>
+                        <option value="R_75">Vol. 75 Index</option>
+                        <option value="R_100" selected>Vol. 100 Index</option>
+                    </select>
+                    <div style="font-size:10px;color:var(--muted);margin-top:5px;">
+                        Includes available Volatility, 1s Volatility, Bull and Bear synthetic markets.
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Strategy</label>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <select id="strategy" style="flex:1;">
+                            <option value="volatility">Volatility</option>
+                            <option value="patterns">Patterns</option>
+                            <option value="grouped-patterns">Grouped Patterns</option>
+                            <option value="alternate-numbers">Alternate Numbers</option>
+                            <option value="differ-random">Differ random</option>
+                            <option value="digit-pad">Digit Pad</option>
+                        </select>
+                        <button class="help-btn" id="stratHelpBtn" title="Learn about this strategy">?</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Volatility fields -->
+            <div id="volatilityConfig">
+                <div class="grid g3" style="margin-bottom:14px;">
+                    <div class="field">
+                        <label>Trade Type</label>
+                        <select id="tradeType">
+                            <option value="DIGITEVEN">Digit Even</option>
+                            <option value="DIGITODD">Digit Odd</option>
+                            <option value="DIGITOVER">Digit Over</option>
+                            <option value="DIGITUNDER">Digit Under</option>
+                            <option value="DIGITMATCH">Digit Matches</option>
+                            <option value="DIGITDIFF">Digit Differs</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Digits Quantity</label>
+                        <input id="digitsQuantity" type="number" value="100" min="10">
+                    </div>
+                    <div class="field">
+                        <label>Trigger Percentage %</label>
+                        <input id="volThreshold" type="number" value="40" min="1" max="99">
+                    </div>
+                </div>
+                <div class="grid g3" id="predictionRow" style="margin-bottom:14px;">
+                    <div class="field">
+                        <label>Prediction Digit</label>
+                        <div style="font-size:12px;color:var(--muted);padding-top:8px;">Automatic — any digit 0–9 that reaches the Trigger Percentage is selected.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pattern Strategy UI (manual + grouped) -->
+            <div id="patternConfig" class="hidden" style="margin-bottom:14px;">
+                <div class="trade-patterns-label">Trade patterns</div>
+                <div class="pattern-chips-row" id="patternChipsRow">
+                    <button class="add-pattern-btn" id="addPatternBtn" title="Add pattern">+</button>
+                </div>
+
+                <!-- Grouped Patterns: file upload + group display -->
+                <div class="grouped-section" id="groupedSection">
+                    <div class="grouped-section-header">
+                        <span class="label">📁 Imported Pattern Groups</span>
+                        <div class="upload-row">
+                            <span class="file-name" id="uploadFileName">No file chosen</span>
+                            <label class="file-label" id="fileLabel">Choose .txt
+                                <input type="file" id="fileInput" accept=".txt">
+                            </label>
+                            <button class="btn-sm primary" id="uploadBtn">Upload</button>
+                            <button class="btn-sm danger" id="clearAllImportedBtn">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="import-status" id="importStatus"></div>
+                    <div class="group-list" id="groupList">
+                        <div class="group-empty">No imported pattern groups yet. Upload a .txt file with 3-8 digit numbers.</div>
+                    </div>
+
+                    <!-- Group settings: loop & cooldown -->
+                    <div class="group-settings" id="groupSettings">
+                        <div class="setting-item">
+                            <input type="checkbox" id="loopGroups" checked>
+                            <label for="loopGroups" style="text-transform:none; font-weight:500; color:var(--text); margin:0; cursor:pointer;">Loop groups (continue from first after last)</label>
+                        </div>
+                        <div class="setting-item">
+                            <label for="cooldownSeconds" style="text-transform:none; font-weight:500; color:var(--text); margin:0;">Cooldown (seconds) after win:</label>
+                            <input type="number" id="cooldownSeconds" value="30" min="0" step="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternate Numbers config -->
+            <div id="alternateNumbersConfig" class="hidden" style="margin-bottom:14px;">
+                <div class="trade-patterns-label">🔢 Alternate Numbers — Auto-Detection (excludes N=8)</div>
+                <div class="alternate-display" id="alternateDisplay">
+                    <div class="alt-stat">
+                        <div class="alt-val" id="altDetectedN">—</div>
+                        <div class="alt-lbl">Detected N</div>
+                    </div>
+                    <div class="alt-stat">
+                        <div class="alt-val" id="altPatternCount">0</div>
+                        <div class="alt-lbl">Patterns /2</div>
+                    </div>
+                    <div class="alt-phase detecting" id="altPhaseBadge">DETECTING</div>
+                    <div class="alt-info">
+                        <b>How it works:</b> Detects first pattern <b>N A1 N A2 N</b> (A1, A2 ≠ N). N can be 0‑7 or 9 (8 excluded).
+                        Then waits for a <b>second</b> pattern <b>N A3 N A4</b> (4 digits, A3, A4 ≠ N) that starts after the first.
+                        Places <b>Digit Differs N</b> trade. Resets after each win or timeout.
+                        <br><b>Timeout:</b> If no second pattern within the set seconds, detection restarts.
+                        <br><b>🔔 Bell</b> rings when the first pattern is detected.
+                    </div>
+                </div>
+                <div class="grid g2" style="margin-bottom:10px;">
+                    <div class="field">
+                        <label>Pattern timeout (seconds)</label>
+                        <input id="altTimeout" type="number" value="60" min="1" step="1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Common fields -->
+            <div class="grid g4" style="margin-bottom:14px;">
+                <div class="field"><label>Stake</label><input id="stake" type="number" value="0.51" step="0.01"></div>
+                <div class="field"><label>Take Profit</label><input id="takeProfit" type="number" value="3" step="0.01"></div>
+                <div class="field"><label>Stop Loss</label><input id="stopLoss" type="number" value="200" step="0.01"></div>
+                <div class="field">
+                    <label>Recover Type</label>
+                    <select id="recoverType">
+                        <option value="none">None</option>
+                        <option value="same">Same</option>
+                        <option value="zigzag">Zig-zag</option>
+                        <option value="opposite">Opposite</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid g4" style="margin-bottom:14px;">
+                <div class="field">
+                    <label>Money Management</label>
+                    <select id="moneyManagement">
+                        <option value="fixed">Fixed</option>
+                        <option value="martingale">Martingale</option>
+                        <option value="dalembert">D'Alembert</option>
+                        <option value="stakelist" selected>Stake List</option>
+                    </select>
+                </div>
+                <div class="field"><label>Factor</label><input id="factor" type="number" value="2.2" step="0.1"></div>
+                <div class="field"></div>
+                <div class="field"><label>Max Steps</label><input id="maxSteps" type="number" value="20" min="1"></div>
+            </div>
+
+            <!-- Stake List row -->
+            <div class="grid g4 stake-list-row visible" id="stakeListRow" style="margin-bottom:14px;">
+                <div class="field" style="grid-column: span 2;">
+                    <label>Stake List (comma separated, e.g., 0.51,0.83,2.15,5.50)</label>
+                    <input id="stakeList" type="text" value="0.51,0.83,2.15,5.50" placeholder="e.g. 1,2,4,8">
+                </div>
+            </div>
+
+            <!-- Virtual 1 -->
+            <div class="grid g4" style="margin-bottom:14px;">
+                <div class="field"><label>Virtual 1</label><select id="virtualTrades"><option value="disabled" selected>Disabled</option><option value="enabled">Enabled</option></select></div>
+                <div class="field"><label>Virtual 1 Max Steps</label><input id="virtualMaxSteps" type="number" value="3" min="1"></div>
+                <div class="field"><label>Virtual 1 Trade On</label><select id="tradeOnVirtual2"><option value="single" selected>Virtual 2 — Single trade</option></select></div>
+                <div class="field"><label>Virtual 1 Count Steps</label><select id="countSteps"><option value="both" selected>Both (Win + Loss)</option><option value="loss">Loss</option><option value="win">Win</option></select></div>
+            </div>
+            <!-- Virtual 2 -->
+            <div class="grid g4" style="margin-bottom:14px;">
+                <div class="field"><label>Virtual 2</label><select id="virtual2Enabled"><option value="disabled" selected>Disabled</option><option value="enabled">Enabled</option></select></div>
+                <div class="field"><label>Virtual 2 Steps</label><input id="virtual2MaxSteps" type="number" value="1" min="1"></div>
+                <div class="field"><label>Virtual 2 Trade On</label><select id="virtual2TradeOn"><option value="real" selected>Real — Single trade</option></select></div>
+                <div class="field"><label>Virtual 2 Count Steps</label><select id="virtual2CountSteps"><option value="loss" selected>Loss</option><option value="win">Win</option><option value="both">Both</option></select></div>
+            </div>
+            <!-- 1st trade virtual checkbox -->
+            <div class="grid g4" style="margin-bottom:6px;">
+                <div class="field" style="grid-column: span 1;">
+                    <div class="virtual-checkbox">
+                        <input type="checkbox" id="firstTradeVirtual">
+                        <label for="firstTradeVirtual">1st trade virtual</label>
+                    </div>
+                    <div style="font-size:10px; color:var(--muted); margin-top:4px;">(Grouped Patterns only)</div>
+                </div>
+                <div class="field"></div>
+                <div class="field"></div>
+                <div class="field"></div>
+            </div>
+
+            <div class="grid g4" style="margin-bottom:6px;">
+                <div class="field">
+                    <label>Wait After Result</label>
+                    <select id="waitAfterResult">
+                        <option value="none" selected>None</option>
+                        <option value="1">1 Cycle</option>
+                        <option value="2">2 Cycles</option>
+                        <option value="3">3 Cycles</option>
+                        <option value="5">5 Cycles</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <button class="startbtn" id="startBtn">▶ START THE STRATEGY</button>
+
+            <!-- Digit Pad strategy UI -->
+            <div id="digitPadConfig" class="digit-pad-section hidden">
+                <div class="digit-pad-title">🔢 Digit Pad — Digit Differs</div>
+                <div class="digit-pad-subtitle">Tap a digit to place a 1-tick Digit Differs trade for that digit immediately.</div>
+                <div class="digit-pad-grid" id="digitPadGrid" aria-label="Digit Pad"></div>
+            </div>
+
+
+        <!-- STATS -->
+        <div class="panel" style="margin-top:16px;">
+            <h3>Live Status</h3>
+            <div class="stats">
+                <div class="stat"><span>Phase</span><b id="statPhase">-</b></div>
+                <div class="stat"><span>Cycle Wait</span><b id="statCycle">-</b></div>
+                <div class="stat"><span>Loss Streak</span><b id="statLossStreak">0</b></div>
+                <div class="stat"><span>Current Stake</span><b id="statStake">-</b></div>
+                <div class="stat"><span>Wins / Losses</span><b id="statWL">0 / 0</b></div>
+                <div class="stat"><span>Total P/L</span><b id="statPL">0.00</b></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:10px;margin-bottom:6px;">
+                Latest market-generated digits
+            </div>
+            <div class="digits" id="digitsRow"></div>
+        </div>
+
+        <div class="panel">
+            <h3>Log</h3>
+            <div class="log" id="logBox"></div>
+        </div>
+
+    </div>
+
+    <!-- ADD PATTERN MODAL -->
+    <div class="modal-overlay hidden" id="addPatternModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Add a new pattern</h2>
+                <button class="modal-close" id="closeAddModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-field-row">
+                    <div class="modal-field">
+                        <label>Trade type</label>
+                        <select id="modalTradeType">
+                            <option value="DIGITEVEN">Digit even</option>
+                            <option value="DIGITODD">Digit odd</option>
+                            <option value="DIGITOVER">Digit over</option>
+                            <option value="DIGITUNDER">Digit under</option>
+                            <option value="DIGITMATCH">Digit matches</option>
+                            <option value="DIGITDIFF">Digit differs</option>
+                        </select>
+                    </div>
+                    <div class="modal-field hidden" id="modalPredictionField">
+                        <label>Prediction</label>
+                        <select id="modalPrediction">
+                            <option value="0">Digit 0</option><option value="1">Digit 1</option>
+                            <option value="2">Digit 2</option><option value="3">Digit 3</option>
+                            <option value="4">Digit 4</option><option value="5">Digit 5</option>
+                            <option value="6">Digit 6</option><option value="7">Digit 7</option>
+                            <option value="8">Digit 8</option><option value="9">Digit 9</option>
+                        </select>
+                    </div>
+                    <div class="modal-field">
+                        <label>Pattern (0 to 9, E, O, or =)</label>
+                        <input id="modalPattern" type="text" value="000" placeholder="e.g. EO1=E">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn-cancel" id="cancelAddModal">CANCEL</button>
+                <button class="modal-btn-add" id="confirmAddModal">ADD</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div class="modal-overlay hidden" id="helpModal">
+        <div class="modal-box" style="max-width:620px;">
+            <div class="modal-header grey">
+                <h2>Strategy Help</h2>
+                <button class="modal-close" id="closeHelpModal">✕</button>
+            </div>
+            <div class="modal-body" id="helpBody">
+                <p>Select a strategy to learn more.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================== STATE ============================== */
+        let ws = null;
+        let cfg = {};
+
+        let allAccounts = [];
+        let activeAccount = null;
+        let accountBalances = {};
+        let appIdGlobal = '';
+        let tokenGlobal = '';
+
+        let tickSubId = null;
+        let historySymbol = null;
+        let pocPollTimer = null;
+
+        // --- Audio context for result/bell sounds ---
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function playResultSound(win) {
+            const ctx = ensureAudioContext();
+            if (!ctx) return;
+
+            try {
+                const now = ctx.currentTime;
+                const notes = win ? [660, 880, 1046.5] : [440, 330, 220];
+                const type = win ? 'sine' : 'triangle';
+
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.0001, now + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.12 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.30);
+                });
+            } catch (e) {
+                // Silently fail if audio is unavailable.
+            }
+        }
+
+        function playBellSound() {
+            try {
+                const ctx = ensureAudioContext();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.value = 800;
+                const osc2 = audioCtx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.value = 1200;
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+                const gain2 = audioCtx.createGain();
+                gain2.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.connect(gain);
+                osc2.connect(gain2);
+                gain.connect(ctx.destination);
+                gain2.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc2.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.6);
+                osc2.stop(ctx.currentTime + 0.5);
+            } catch (e) {
+                // Silently fail if audio not supported
+            }
+        }
+
+        let state = {
+            running: false,
+            authorized: false,
+            currency: 'USD',
+            balance: null,
+            pipSize: 0.01,
+            decimals: 2,
+            digitHistory: [],
+            phase: 'virtual',
+            lossStreak: 0,
+            virtualStreak: 0,
+            virtual2Streak: 0,
+            virtual2Losses: 0,
+            realPendingAfterVirtual2: false,
+            currentStake: 1,
+            firstTradeTypeOfStreak: null,
+            lastTradeType: null,
+            pendingVirtual: null,
+            tradeInFlight: false,
+            waitingForNextCycle: false,
+            waitCyclesRemaining: 0,
+            lastCycleIdx: undefined,
+            totalProfit: 0,
+            wins: 0,
+            losses: 0,
+            activeContractId: null,
+            lastProcessedContractId: null,
+            reqId: 1,
+            patternMatched: false,
+            cyclingPatterns: false,
+            patternCycleIndex: -1,
+            lastUsedPatternIndex: -1,
+            pendingTradeInfo: null,
+            ticksUntilSettle: 0,
+            settledByTick: false,
+            pocSubId: null,
+            activeGroupIndex: -1,
+            groupCycleIndex: 0,
+            waitingCooldown: false,
+            cooldownUntil: 0,
+            currentTradeGroupIndex: -1,
+            loopGroups: true,
+            cooldownSeconds: 30,
+            volatilityTriggerArmed: true,
+            volatilityTriggerCooldownUntil: 0,
+            volatilityTriggerCooldownSeconds: 40,
+            groupVirtualPending: false,
+            groupRealModeActive: false,
+            groupInitialized: false,
+            virtualIsFirstTrade: false,
+            alternateState: {
+                phase: 'detecting',
+                detectedN: null,
+                patternCount: 0,
+                firstEndIndex: -1,
+                timeoutId: null
+            }
+        };
+
+        let patternList = [];
+        let importedGroups = [];
+
+        const tradeTypeLabels = {
+            DIGITEVEN: 'Even',
+            DIGITODD: 'Odd',
+            DIGITOVER: 'Over',
+            DIGITUNDER: 'Under',
+            DIGITMATCH: 'Matches',
+            DIGITDIFF: 'Differs'
+        };
+        const tradeTypeNeedsPrediction = ['DIGITOVER', 'DIGITUNDER', 'DIGITMATCH', 'DIGITDIFF'];
+        const oppMap = {
+            DIGITEVEN: 'DIGITODD',
+            DIGITODD: 'DIGITEVEN',
+            DIGITOVER: 'DIGITUNDER',
+            DIGITUNDER: 'DIGITOVER',
+            DIGITMATCH: 'DIGITDIFF',
+            DIGITDIFF: 'DIGITMATCH'
+        };
+
+        /* ============================== HELPERS ============================== */
+        function $(id) { return document.getElementById(id); }
+
+        function log(msg) {
+            const box = $('logBox'),
+                d = document.createElement('div');
+            d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            box.appendChild(d);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function send(obj) {
+            if (ws && ws.readyState === 1) { obj.req_id = state.reqId++;
+                ws.send(JSON.stringify(obj)); }
+        }
+
+        function fmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+
+        function num(v, fb = 0) {
+            if (v === undefined || v === null || v === '') return fb;
+            const n = typeof v === 'string' ? parseFloat(v) : v;
+            return Number.isFinite(n) ? n : fb;
+        }
+
+        function isDemo(acc) {
+            const t = (acc.account_type || '').toLowerCase();
+            return t === 'demo' || t === 'virtual' || (acc.loginid && acc.loginid.toUpperCase().startsWith('VR'));
+        }
+
+        function parseStakeList(str) {
+            return str.split(',').map(s => parseFloat(s.trim())).filter(n => Number.isFinite(n) && n > 0);
+        }
+
+        function clearPocPoll() {
+            if (pocPollTimer) {
+                clearInterval(pocPollTimer);
+                pocPollTimer = null;
+            }
+        }
+
+        function startPocPoll(contractId) {
+            clearPocPoll();
+            pocPollTimer = setInterval(() => {
+                if (!state.tradeInFlight || state.activeContractId !== contractId) {
+                    clearPocPoll();
+                    return;
+                }
+                send({ proposal_open_contract: 1, contract_id: contractId });
+            }, 250);
+        }
+
+        function scheduleImmediateMartingale() {
+            setTimeout(() => {
+                if (!state.running) return;
+                if (state.tradeInFlight) return;
+                if (state.waitingForNextCycle) return;
+                if (state.waitCyclesRemaining > 0) return;
+                if (state.phase === 'virtual' || state.phase === 'virtual2') return;
+                if (cfg.strategy === 'grouped-patterns' && state.waitingCooldown) {
+                    if (Date.now() < state.cooldownUntil) return;
+                    state.waitingCooldown = false;
+                    log('Cooldown finished, resuming trades.');
+                }
+                attemptRealTrade();
+            }, 50);
+        }
+
+        function getGroupIndexForPattern(pattern) {
+            if (!pattern || !pattern.groupId) return -1;
+            return importedGroups.findIndex(g => g.groupId === pattern.groupId);
+        }
+
+        function checkSinglePattern(patternStr) {
+            const len = patternStr.length;
+            if (state.digitHistory.length < len) return false;
+            const lastN = state.digitHistory.slice(-len);
+            for (let i = 0; i < len; i++) {
+                const c = patternStr[i],
+                    d = lastN[i];
+                if (c === 'E') { if (d % 2 !== 0) return false; } else if (c === 'O') { if (d % 2 !== 1) return false; } else if (
+                    c === '=') { if (i === 0 || d !== lastN[i - 1]) return false; } else if (!/^\d$/.test(c) || parseInt(c) !==
+                    d) return false;
+            }
+            return true;
+        }
+
+        /* ============================== DIFFER RANDOM STRATEGY ============================== */
+        function getRandomDigit() {
+            return Math.floor(Math.random() * 10);
+        }
+
+        function getDifferRandomSignal() {
+            return {
+                tradeType: 'DIGITDIFF',
+                prediction: getRandomDigit(),
+                pattern: 'differ_random'
+            };
+        }
+
+        /* ============================== ALTERNATE NUMBERS STRATEGY ============================== */
+        function checkAlternatePattern() {
+            if (state.digitHistory.length < 5) return null;
+            const d = state.digitHistory.slice(-5);
+            const N = d[0];
+            const A1 = d[1];
+            const N2 = d[2];
+            const A2 = d[3];
+            const N3 = d[4];
+            if (N === N2 && N === N3 && N2 === N3) {
+                if (A1 !== N && A2 !== N) {
+                    if (N !== 8) {
+                        return N;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function checkAlternateSecondPattern(N) {
+            if (state.digitHistory.length < 4) return null;
+            const len = state.digitHistory.length;
+            const d = state.digitHistory.slice(-4);
+            const d0 = d[0];
+            const d1 = d[1];
+            const d2 = d[2];
+            const d3 = d[3];
+            if (d0 === N && d2 === N && d0 === d2) {
+                if (d1 !== N && d3 !== N) {
+                    return len - 4;
+                }
+            }
+            return null;
+        }
+
+        function updateAlternateState(digit) {
+            const alt = state.alternateState;
+            const len = state.digitHistory.length;
+
+            if (alt.phase === 'detecting') {
+                const newN = checkAlternatePattern();
+                if (newN !== null) {
+                    playBellSound();
+                    const el = $('altDetectedN');
+                    el.classList.add('alt-flash');
+                    setTimeout(() => { el.classList.remove('alt-flash'); }, 300);
+
+                    if (alt.timeoutId) {
+                        clearTimeout(alt.timeoutId);
+                        alt.timeoutId = null;
+                    }
+                    alt.detectedN = newN;
+                    alt.patternCount = 1;
+                    alt.phase = 'waiting_for_second';
+                    alt.firstEndIndex = state.digitHistory.length - 1;
+                    log(`[AltNums] 🔔 First pattern detected: N=${newN}. Waiting for second pattern N A N A (timeout ${cfg.altTimeout||60}s)`);
+                    const timeoutSec = cfg.altTimeout || 60;
+                    alt.timeoutId = setTimeout(() => {
+                        if (alt.phase === 'waiting_for_second' && alt.patternCount < 2) {
+                            log(`[AltNums] ⏰ Timeout: second pattern not detected within ${timeoutSec}s. Restarting detection.`);
+                            resetAlternateState();
+                        }
+                    }, timeoutSec * 1000);
+                }
+            } else if (alt.phase === 'waiting_for_second') {
+                const newN = checkAlternatePattern();
+                if (newN !== null && newN !== alt.detectedN) {
+                    log(`[AltNums] Different N (${newN}) detected while waiting for ${alt.detectedN}. Resetting.`);
+                    resetAlternateState();
+                    return;
+                }
+                const startIdx = checkAlternateSecondPattern(alt.detectedN);
+                if (startIdx !== null && startIdx > alt.firstEndIndex) {
+                    if (alt.timeoutId) {
+                        clearTimeout(alt.timeoutId);
+                        alt.timeoutId = null;
+                    }
+                    alt.patternCount = 2;
+                    alt.phase = 'ready_to_trade';
+                    log(`[AltNums] ✅ Second pattern detected for N=${alt.detectedN}. Signal READY — trade DIGITDIFF ${alt.detectedN}`);
+                }
+            }
+
+            updateAlternateUI();
+        }
+
+        function getAlternateSignal() {
+            const alt = state.alternateState;
+            if (alt.phase === 'ready_to_trade' && alt.detectedN !== null) {
+                return {
+                    tradeType: 'DIGITDIFF',
+                    prediction: alt.detectedN,
+                    pattern: 'alternate_' + alt.detectedN
+                };
+            }
+            return null;
+        }
+
+        function resetAlternateState() {
+            const alt = state.alternateState;
+            if (alt.timeoutId) {
+                clearTimeout(alt.timeoutId);
+                alt.timeoutId = null;
+            }
+            alt.phase = 'detecting';
+            alt.detectedN = null;
+            alt.patternCount = 0;
+            alt.firstEndIndex = -1;
+            updateAlternateUI();
+        }
+
+        function updateAlternateUI() {
+            const alt = state.alternateState;
+            $('altDetectedN').textContent = alt.detectedN !== null ? alt.detectedN : '—';
+            $('altPatternCount').textContent = alt.patternCount;
+            const badge = $('altPhaseBadge');
+            if (alt.phase === 'detecting') {
+                badge.textContent = 'DETECTING';
+                badge.className = 'alt-phase detecting';
+            } else if (alt.phase === 'waiting_for_second') {
+                badge.textContent = 'WAITING 2ND';
+                badge.className = 'alt-phase waiting';
+            } else {
+                badge.textContent = 'SIGNAL READY';
+                badge.className = 'alt-phase ready';
+            }
+        }
+
+        /* ============================== ACCOUNT SWITCHER ============================== */
+        function renderAccountSwitcher() {
+            const container = $('accountSwitcher');
+            container.innerHTML = '';
+            if (!allAccounts.length) {
+                container.innerHTML = '<div class="no-accounts">No accounts found.</div>';
+                return;
+            }
+            allAccounts.forEach(acc => {
+                const demo = isDemo(acc);
+                const isActive = activeAccount && activeAccount.account_id === acc.account_id;
+                const card = document.createElement('div');
+                card.className = 'acc-card' + (isActive ? (demo ? ' active-demo' : ' active-real') : '');
+                const bal = accountBalances[acc.account_id];
+                card.innerHTML = `
+              <span class="acc-type ${demo?'demo':'real'}">${demo?'● DEMO':'● REAL'}</span>
+              <span class="acc-id">${acc.loginid||acc.account_id}</span>
+              <span class="acc-bal">${bal!==undefined?fmt(bal):'--'} <span class="acc-cur">${acc.currency||''}</span></span>`;
+                card.addEventListener('click', () => {
+                    if (state.running) { alert('Stop the bot before switching accounts.');
+                        return; }
+                    switchToAccount(acc);
+                });
+                container.appendChild(card);
+            });
+        }
+
+        function updateActiveAccountLabel() {
+            const lbl = $('activeAccLabel');
+            if (!activeAccount) { lbl.textContent = 'No account selected';
+                lbl.style.color = 'var(--muted)'; return; }
+            const demo = isDemo(activeAccount);
+            lbl.innerHTML =
+                `<b style="color:${demo?'#ffb84d':'var(--green)'}">${demo?'DEMO':'REAL'}</b> · ${activeAccount.loginid||activeAccount.account_id}`;
+            $('realWarn').classList.toggle('hidden', demo);
+        }
+
+        /* ============================== MARKET LIST ============================== */
+        function populateSyntheticMarkets(activeSymbols) {
+            const select = $('market');
+            if (!select || !Array.isArray(activeSymbols)) return;
+
+            const current = select.value;
+            const matches = activeSymbols.filter(s => {
+                const name = String(s.display_name || s.name || '').toLowerCase();
+                const symbol = String(s.underlying_symbol || s.symbol || '').toLowerCase();
+
+                // Keep the existing Volatility indices and add all available
+                // Volatility/1s Volatility plus Bull/Bear synthetic markets.
+                return name.includes('volatility') ||
+                       name.includes('bull') ||
+                       name.includes('bear') ||
+                       symbol.startsWith('r_') ||
+                       symbol.includes('1s');
+            }).filter(s => s.underlying_symbol || s.symbol);
+
+            const unique = new Map();
+            matches.forEach(s => {
+                const symbol = s.underlying_symbol || s.symbol;
+                if (!unique.has(symbol)) {
+                    unique.set(symbol, s.display_name || s.name || symbol);
+                }
+            });
+
+            const ordered = Array.from(unique.entries()).sort((a, b) =>
+                String(a[1]).localeCompare(String(b[1]), undefined, {numeric:true, sensitivity:'base'})
+            );
+
+            // Build the selector from the live Deriv list so newly available
+            // 1-second and Bull/Bear markets appear automatically.
+            select.innerHTML = '';
+            ordered.forEach(([symbol, label]) => {
+                const option = document.createElement('option');
+                option.value = symbol;
+                option.textContent = label;
+                select.appendChild(option);
+            });
+
+            if (unique.has(current)) {
+                select.value = current;
+            } else if (unique.has('R_100')) {
+                select.value = 'R_100';
+            } else if (ordered.length) {
+                select.value = ordered[0][0];
+            }
+
+            log(`Loaded ${ordered.length} synthetic market(s), including available 1s/Bull/Bear variants.`);
+        }
+
+        /* ============================== TICK SUBSCRIPTION ============================== */
+        function resubscribeSymbol(symbol) {
+            if (!ws || ws.readyState !== 1) return;
+            if (tickSubId) {
+                send({ forget: tickSubId });
+                tickSubId = null;
+                log('Unsubscribed from previous tick feed.');
+            }
+            historySymbol = symbol;
+            const count = Math.max(parseInt($('digitsQuantity').value) || 100, 100);
+            send({ ticks_history: symbol, count: count, end: 'latest', style: 'ticks' });
+            send({ ticks: symbol, subscribe: 1 });
+        }
+
+        /* ============================== ACCOUNT SWITCHING ============================== */
+        async function switchToAccount(acc) {
+            if (!appIdGlobal || !tokenGlobal) { log('No credentials. Please reconnect.'); return; }
+            log(`Switching to account: ${acc.loginid||acc.account_id} (${isDemo(acc)?'DEMO':'REAL'})…`);
+
+            if (ws && ws.readyState === 1) {
+                ws.onclose = null;
+                ws.close();
+                ws = null;
+                tickSubId = null;
+            }
+
+            try {
+                const otpResp = await fetch(
+                    `https://api.derivws.com/trading/v1/options/accounts/${acc.account_id}/otp`, {
+                        method: 'POST',
+                        headers: { 'Deriv-App-ID': appIdGlobal, 'Authorization': 'Bearer ' + tokenGlobal,
+                            'Content-Type': 'application/json' },
+                        body: '{}'
+                    }
+                );
+                if (!otpResp.ok) {
+                    const t = await otpResp.text();
+                    throw new Error('OTP error ' + otpResp.status + ': ' + t.substring(0, 200));
+                }
+                const otpData = await otpResp.json();
+                const url = otpData?.data?.url;
+                if (!url) throw new Error('No WebSocket URL in OTP response.');
+                activeAccount = acc;
+                state.currency = acc.currency || 'USD';
+                openAuthWs(url);
+            } catch (err) { log('Failed to switch account: ' + err.message); }
+        }
+
+        /* ============================== WS OPEN ============================== */
+        function openAuthWs(url) {
+            try { ws = new WebSocket(url); } catch (e) { log('Failed to construct WebSocket: ' + e.message); return; }
+
+            ws.onopen = () => {
+                log('WebSocket connected — ' + (activeAccount?.loginid || activeAccount?.account_id));
+                $('statusDot').classList.add('on');
+                $('statusText').textContent = 'Connected (Auth)';
+                state.authorized = true;
+
+                send({ active_symbols: 'brief' });
+
+                const sym = $('market').value || 'R_100';
+                historySymbol = sym;
+                tickSubId = null;
+                const count = Math.max(parseInt($('digitsQuantity').value) || 100, 100);
+                send({ ticks_history: sym, count: count, end: 'latest', style: 'ticks' });
+                send({ ticks: sym, subscribe: 1 });
+
+                send({ balance: 1, subscribe: 1 });
+
+                updateActiveAccountLabel();
+                renderAccountSwitcher();
+            };
+
+            ws.onclose = (evt) => {
+                log(`WebSocket disconnected. code=${evt.code}`);
+                $('statusDot').classList.remove('on');
+                $('statusText').textContent = 'Disconnected';
+                state.authorized = false;
+                tickSubId = null;
+                ws = null;
+                clearPocPoll();
+                updateActiveAccountLabel();
+            };
+
+            ws.onerror = () => { log('WebSocket error event fired.'); };
+
+            ws.onmessage = (evt) => {
+                try { handleMessage(JSON.parse(evt.data)); } catch (e) { log('Failed to parse message.'); }
+            };
+        }
+
+        /* ============================== CONNECT BUTTON ============================== */
+        $('connectBtn').addEventListener('click', async () => {
+            if (ws && ws.readyState === 1) {
+                ws.onclose = null;
+                ws.close();
+                ws = null;
+                tickSubId = null;
+                allAccounts = [];
+                activeAccount = null;
+                accountBalances = {};
+                $('accountSwitcherWrap').classList.add('hidden');
+                $('statusDot').classList.remove('on');
+                $('statusText').textContent = 'Disconnected';
+                updateActiveAccountLabel();
+                $('connectBtn').textContent = 'Connect';
+                log('Disconnected.');
+                return;
+            }
+
+            const appId = $('appId').value.trim();
+            const token = $('apiToken').value.trim();
+            if (!appId || !token) { log('Both App ID and API Token are required.'); return; }
+
+            appIdGlobal = appId;
+            tokenGlobal = token;
+            log('Fetching accounts via REST…');
+            $('connectBtn').textContent = 'Connecting…';
+            $('connectBtn').disabled = true;
+
+            try {
+                const accResp = await fetch('https://api.derivws.com/trading/v1/options/accounts', {
+                    method: 'GET',
+                    headers: { 'Deriv-App-ID': appId, 'Authorization': 'Bearer ' + token }
+                });
+                if (!accResp.ok) {
+                    const t = await accResp.text();
+                    throw new Error('REST accounts error ' + accResp.status + ': ' + t.substring(0, 300));
+                }
+                const accData = await accResp.json();
+                allAccounts = (accData && accData.data) ? accData.data : [];
+                if (!allAccounts.length) throw new Error('No accounts found. Check your token scopes.');
+
+                log(`Found ${allAccounts.length} account(s).`);
+                $('accountSwitcherWrap').classList.remove('hidden');
+                renderAccountSwitcher();
+
+                await switchToAccount(allAccounts.find(a => isDemo(a)) || allAccounts[0]);
+                $('connectBtn').textContent = 'Disconnect';
+            } catch (err) {
+                log('Connection failed: ' + err.message);
+                $('connectBtn').textContent = 'Connect';
+            } finally {
+                $('connectBtn').disabled = false;
+            }
+        });
+
+        /* ============================== MESSAGE HANDLER ============================== */
+        function handleMessage(data) {
+            if (data.error) {
+                log('API Error: ' + (data.error.message || JSON.stringify(data.error)));
+                state.tradeInFlight = false;
+                state.ticksUntilSettle = 0;
+                state.pendingTradeInfo = null;
+                clearPocPoll();
+                return;
+            }
+            switch (data.msg_type) {
+                case 'active_symbols': {
+                    populateSyntheticMarkets(data.active_symbols || []);
+                    const selectedSymbol = $('market').value || 'R_100';
+                    const sym = data.active_symbols?.find(s => (s.underlying_symbol || s.symbol) === selectedSymbol);
+                    const pip = sym ? (sym.pip_size !== undefined ? sym.pip_size : sym.pip) : undefined;
+                    if (pip) {
+                        state.pipSize = pip;
+                        state.decimals = (pip.toString().split('.')[1] || '').length;
+                        log(`Symbol precision: ${state.decimals} decimals (pip=${pip})`);
+                    }
+                    if (historySymbol !== selectedSymbol) {
+                        resubscribeSymbol(selectedSymbol);
+                    }
+                    break;
+                }
+                case 'history':
+                    seedHistory(data);
+                    break;
+                case 'tick':
+                    if (data.subscription && data.subscription.id && !tickSubId) {
+                        tickSubId = data.subscription.id;
+                    }
+                    onRawTick(num(data.tick ? data.tick.quote : null));
+                    break;
+                case 'buy':
+                    onBuyResponse(data);
+                    break;
+                case 'proposal_open_contract':
+                    onPOC(data);
+                    break;
+                case 'balance': {
+                    const b = data.balance;
+                    if (b) {
+                        state.balance = num(b.balance);
+                        state.currency = b.currency || state.currency;
+                        $('balanceText').textContent = `${fmt(state.balance)} ${state.currency}`;
+                        if (activeAccount) {
+                            accountBalances[activeAccount.account_id] = state.balance;
+                            renderAccountSwitcher();
+                        }
+                    }
+                    break;
+                }
+                case 'forget':
+                    break;
+            }
+        }
+
+        function seedHistory(data) {
+            const prices = (data.history && data.history.prices) ? data.history.prices : [];
+            state.digitHistory = prices.map(p => getLastDigit(num(p)));
+            renderDigits();
+            log(`Seeded ${state.digitHistory.length} historical ticks.`);
+            if (cfg.strategy === 'alternate-numbers') {
+                runAlternateOnHistory();
+            }
+        }
+
+        function runAlternateOnHistory() {
+            resetAlternateState();
+            for (const digit of state.digitHistory) {
+                updateAlternateStateReplay(digit);
+            }
+            log(`[AltNums] Replayed ${state.digitHistory.length} historical digits for alternate pattern detection.`);
+        }
+
+        function updateAlternateStateReplay(digit) {
+            const alt = state.alternateState;
+            if (alt.phase === 'detecting') {
+                const newN = checkAlternatePattern();
+                if (newN !== null) {
+                    alt.detectedN = newN;
+                    alt.patternCount = 1;
+                    alt.phase = 'waiting_for_second';
+                    alt.firstEndIndex = state.digitHistory.length - 1;
+                }
+            } else if (alt.phase === 'waiting_for_second') {
+                const newN = checkAlternatePattern();
+                if (newN !== null && newN !== alt.detectedN) {
+                    resetAlternateState();
+                    return;
+                }
+                const startIdx = checkAlternateSecondPattern(alt.detectedN);
+                if (startIdx !== null && startIdx > alt.firstEndIndex) {
+                    alt.patternCount = 2;
+                    alt.phase = 'ready_to_trade';
+                }
+            }
+            updateAlternateUI();
+        }
+
+        /* ============================== CYCLE GATE ============================== */
+        function updateCycleGate() {
+            const idx = Math.floor(Date.now() / 20000);
+            if (state.lastCycleIdx === undefined) state.lastCycleIdx = idx;
+            if (idx !== state.lastCycleIdx) {
+                state.lastCycleIdx = idx;
+                if (state.waitingForNextCycle) { state.waitingForNextCycle = false;
+                    log('New 20s cycle — resuming.'); }
+                if (state.waitCyclesRemaining > 0) state.waitCyclesRemaining--;
+            }
+        }
+
+        /* ============================== VOLATILITY STRATEGY ============================== */
+        function pctEven(d) { return (d.filter(x => x % 2 === 0).length / d.length) * 100; }
+
+        function pctOver(d, b) { return (d.filter(x => x > b).length / d.length) * 100; }
+
+        function pctMatch(d, b) { return (d.filter(x => x === b).length / d.length) * 100; }
+
+        function checkVolatilitySignal(type) {
+            const n = cfg.digitsQuantity;
+            if (state.digitHistory.length < n) return false;
+
+            const digits = state.digitHistory.slice(-n);
+            const th = cfg.volThreshold;
+            const counts = Array(10).fill(0);
+
+            digits.forEach(d => {
+                if (Number.isInteger(d) && d >= 0 && d <= 9) counts[d]++;
+            });
+
+            const percentages = counts.map((count, digit) => ({
+                digit,
+                pct: (count / digits.length) * 100,
+                count
+            }));
+
+            const now = Date.now();
+            const cooldownActive = now < state.volatilityTriggerCooldownUntil;
+
+            // A trigger requires BOTH:
+            // 1) at least one digit reaches the configured Trigger Percentage, and
+            // 2) at least one different digit is exactly 0%.
+            const triggerCandidates = percentages.filter(x => x.pct >= th);
+            const zeroDigits = percentages.filter(x => x.pct === 0);
+
+            // Re-arm only when no digit is at/above the trigger threshold.
+            if (triggerCandidates.length === 0 && !cooldownActive) {
+                if (!state.volatilityTriggerArmed) {
+                    state.volatilityTriggerArmed = true;
+                    log(`[Volatility] Trigger re-armed: no digit is at or above ${th}%.`);
+                }
+                return false;
+            }
+
+            if (!state.volatilityTriggerArmed || cooldownActive) return false;
+            if (triggerCandidates.length === 0) return false;
+            if (zeroDigits.length === 0) {
+                log(`[Volatility] Trigger reached ${th}% but no digit is at 0% yet — waiting.`);
+                return false;
+            }
+
+            // Use the first 0% digit (0 through 9 order) as the DIGITDIFF barrier.
+            // If the triggering digit itself somehow has 0%, it cannot be a trigger,
+            // so the selected zero digit is necessarily different.
+            const trigger = triggerCandidates[0];
+            const selectedZero = zeroDigits[0];
+
+            cfg.autoPredictionDigit = selectedZero.digit;
+            cfg.autoPredictionPct = selectedZero.pct;
+            cfg.volatilityTriggerDigit = trigger.digit;
+            cfg.volatilityTriggerPct = trigger.pct;
+
+            // Consume the event immediately and enforce a 40-second cooldown.
+            state.volatilityTriggerArmed = false;
+            state.volatilityTriggerCooldownUntil = now + (state.volatilityTriggerCooldownSeconds * 1000);
+
+            log(`[Volatility] TRIGGER: digit ${trigger.digit} = ${trigger.pct.toFixed(2)}% (threshold ${th}%).`);
+            log(`[Volatility] ZERO DIGIT: ${selectedZero.digit} = 0.00%. Taking DIGITDIFF ${selectedZero.digit}. 40s cooldown started.`);
+
+            return {
+                prediction: selectedZero.digit,
+                percentage: selectedZero.pct,
+                triggerDigit: trigger.digit,
+                triggerPercentage: trigger.pct
+            };
+        }
+
+        /* ============================== PATTERN STRATEGY ============================== */
+        function checkPatternSignal() {
+            for (let i = 0; i < patternList.length; i++) {
+                if (checkSinglePattern(patternList[i].pattern.toUpperCase())) return { pattern: patternList[i], index: i };
+            }
+            return null;
+        }
+
+        function getGroupedSignal() {
+            if (state.waitingCooldown) {
+                if (Date.now() >= state.cooldownUntil) {
+                    state.waitingCooldown = false;
+                    log('Cooldown finished, resuming grouped patterns.');
+                } else {
+                    return null;
+                }
+            }
+            if (state.activeGroupIndex < 0 || state.activeGroupIndex >= importedGroups.length) {
+                return null;
+            }
+            const group = importedGroups[state.activeGroupIndex];
+            if (!group) return null;
+            for (let p of group.patterns) {
+                if (checkSinglePattern(p.pattern.toUpperCase())) {
+                    return p;
+                }
+            }
+            return null;
+        }
+
+        function getSignal() {
+            if (cfg.strategy === 'patterns') {
+                return checkPatternSignal() !== null;
+            } else if (cfg.strategy === 'grouped-patterns') {
+                return getGroupedSignal();
+            } else if (cfg.strategy === 'alternate-numbers') {
+                return getAlternateSignal();
+            } else if (cfg.strategy === 'differ-random') {
+                return getDifferRandomSignal();
+            } else {
+                return checkVolatilitySignal(cfg.tradeType);
+            }
+        }
+
+        /* ============================== MONEY MANAGEMENT ============================== */
+        function computeStake(step) {
+            switch (cfg.moneyManagement) {
+                case 'martingale':
+                    return +(cfg.stake * Math.pow(cfg.factor, step)).toFixed(2);
+                case 'dalembert':
+                    return +(cfg.stake + cfg.factor * step).toFixed(2);
+                case 'stakelist': {
+                    if (!cfg.stakeList || cfg.stakeList.length === 0) return cfg.stake;
+                    if (step === 0) return cfg.stake;
+                    const idx = step - 1;
+                    if (idx < cfg.stakeList.length) return cfg.stakeList[idx];
+                    return cfg.stakeList[cfg.stakeList.length - 1];
+                }
+                default:
+                    return cfg.stake;
+            }
+        }
+
+        /* ============================== RECOVERY ============================== */
+        function getRecoveryTradeType() {
+            const base = state.firstTradeTypeOfStreak || cfg.tradeType;
+            const opp = oppMap[base] || base;
+            switch (cfg.recoverType) {
+                case 'same':
+                    return state.lastTradeType || base;
+                case 'zigzag':
+                    return (state.lossStreak % 2 === 0) ? base : opp;
+                case 'opposite':
+                    return opp;
+                default:
+                    return state.lastTradeType || base;
+            }
+        }
+
+        /* ============================== GROUP STATE MANAGEMENT ============================== */
+        function resetGroupState() {
+            if (cfg.strategy === 'grouped-patterns') {
+                state.groupVirtualPending = cfg.firstTradeVirtual;
+                state.groupRealModeActive = false;
+                state.groupInitialized = true;
+                state.virtualIsFirstTrade = false;
+                log(`Group state reset. Virtual pending: ${state.groupVirtualPending}`);
+            }
+        }
+
+        function advanceToNextGroup() {
+            if (importedGroups.length === 0) return;
+            const nextIdx = (state.activeGroupIndex + 1) % importedGroups.length;
+            if (nextIdx === 0 && !state.loopGroups) {
+                log('Last group finished and loop is disabled. Stopping bot.');
+                stopBot();
+                return;
+            }
+            state.activeGroupIndex = nextIdx;
+            state.groupCycleIndex = 0;
+            state.cyclingPatterns = false;
+            resetGroupState();
+            log(`Advanced to group ${state.activeGroupIndex+1} (${importedGroups[state.activeGroupIndex].groupId})`);
+        }
+
+        /* ============================== VIRTUAL TRADES (global) ============================== */
+        function attemptVirtualTrade() {
+            if (cfg.strategy === 'grouped-patterns' && cfg.firstTradeVirtual) return;
+
+            if (cfg.strategy === 'grouped-patterns' && state.waitingCooldown) {
+                if (Date.now() >= state.cooldownUntil) {
+                    state.waitingCooldown = false;
+                    log('Cooldown finished, resuming virtual trades.');
+                } else {
+                    return;
+                }
+            }
+
+            let signal = getSignal();
+            if (!signal) return;
+            let type = cfg.tradeType,
+                pred = cfg.predictionDigit;
+            let pattern = null;
+            if (cfg.strategy === 'patterns' || cfg.strategy === 'grouped-patterns') {
+                if (signal === true) return;
+                const p = signal;
+                type = p.tradeType;
+                pred = p.prediction !== null && p.prediction !== undefined ? p.prediction : cfg.predictionDigit;
+                pattern = p.pattern;
+                log(`[virtual] Pattern ${pattern} → ${tradeTypeLabels[type]}${pred !== null ? ' Differs ' + pred : ''} – will evaluate`);
+                state.pendingVirtual = { type: type, prediction: pred, pattern: pattern };
+            } else if (cfg.strategy === 'alternate-numbers' || cfg.strategy === 'differ-random') {
+                if (!signal || signal === true) return;
+                type = signal.tradeType;
+                pred = signal.prediction;
+                pattern = signal.pattern;
+                log(`[virtual] ${cfg.strategy === 'differ-random' ? 'Differ random' : 'Alternate'} N=${pred} → ${tradeTypeLabels[type]} ${pred} – will evaluate`);
+                state.pendingVirtual = { type: type, prediction: pred, pattern: pattern };
+            } else {
+                const autoSignal = (cfg.strategy === 'volatility') ? signal : null;
+                const autoPred = autoSignal && typeof autoSignal === 'object' && autoSignal.prediction !== undefined
+                    ? autoSignal.prediction
+                    : cfg.predictionDigit;
+                state.pendingVirtual = { type: cfg.tradeType, prediction: autoPred };
+            }
+            state.virtualIsFirstTrade = false;
+        }
+
+        function handleVirtualResult(win) {
+            const vp = state.pendingVirtual;
+            if (!vp) return;
+            const patternInfo = vp && vp.pattern ? vp.pattern : cfg.tradeType;
+
+            if (state.phase === 'virtual2') {
+                log(`[virtual2] Pattern ${patternInfo} → ${vp.type} → ${win ? 'WIN' : 'LOSS'}`);
+                state.pendingVirtual = null;
+
+                if (win) {
+                    // A V2 win clears the V2 loss counter and starts a fresh V1 cycle.
+                    log('[virtual2] WIN — resetting V2 loss counter and returning to Virtual 1.');
+                    state.virtual2Streak = 0;
+                    state.virtual2Losses = 0;
+                    state.realPendingAfterVirtual2 = false;
+                    state.phase = 'virtual';
+                    state.virtualStreak = 0;
+                    updateStatUI();
+                    return;
+                }
+
+                state.virtual2Losses++;
+                state.virtual2Streak = state.virtual2Losses;
+                log(`[virtual2] LOSS — V2 loss count ${state.virtual2Losses}/${cfg.virtual2MaxSteps}.`);
+
+                // Keep the V2 loss count across V1 cycles. Once the configured
+                // number of V2 losses is reached, the NEXT complete V1 cycle
+                // will lead to exactly one real trade.
+                if (state.virtual2Losses >= cfg.virtual2MaxSteps) {
+                    state.realPendingAfterVirtual2 = true;
+                    log(`[virtual2] Loss target reached (${cfg.virtual2MaxSteps}). Next completed Virtual 1 cycle → one REAL trade.`);
+                }
+
+                state.phase = 'virtual';
+                state.virtualStreak = 0;
+                updateStatUI();
+                return;
+            }
+
+            // VIRTUAL 1
+            log(`[virtual1] Pattern ${patternInfo} → ${vp.type} → ${win ? 'WIN' : 'LOSS'}`);
+
+            // IMPORTANT: Virtual 1 is only a watcher. Its WIN/LOSS must NOT
+            // change the real-trade Martingale streak. Martingale is driven
+            // exclusively by REAL trade results, so a real loss can carry its
+            // increased stake through the Virtual 1 / Virtual 2 cycles until
+            // the next real trade is placed.
+            if (cfg.moneyManagement === 'martingale') {
+                log(`[martingale] Virtual 1 result ignored for stake — real loss streak ${state.lossStreak}, next real stake ${fmt(state.currentStake)}.`);
+            }
+
+            let count = false;
+            if (cfg.countSteps === 'loss') { count = !win; if (win) state.virtualStreak = 0; }
+            else if (cfg.countSteps === 'win') { count = win; if (!win) state.virtualStreak = 0; }
+            else count = true;
+            if (count) state.virtualStreak++;
+
+            if (cfg.strategy === 'alternate-numbers') {
+                if (win) { resetAlternateState(); log('[AltNums] Virtual 1 win — alternate state reset.'); }
+                else { state.alternateState.phase = 'ready_to_trade'; updateAlternateUI(); log('[AltNums] Virtual 1 loss — signal kept ready for recovery.'); }
+            }
+            if (win && cfg.strategy === 'grouped-patterns') {
+                state.waitingCooldown = true;
+                state.cooldownUntil = Date.now() + (state.cooldownSeconds * 1000);
+                log(`Virtual 1 win → cooldown active for ${state.cooldownSeconds} seconds.`);
+            }
+            state.pendingVirtual = null;
+
+            if (state.virtualStreak >= cfg.virtualMaxSteps) {
+                if (state.realPendingAfterVirtual2) {
+                    // V2 has reached its configured loss target. This completed
+                    // V1 cycle is the point at which the single real trade starts.
+                    state.phase = 'real';
+                    state.realPendingAfterVirtual2 = false;
+                    state.virtual2Losses = 0;
+                    state.virtual2Streak = 0;
+                    log(`Virtual 1 cycle complete after Virtual 2 loss target — placing one REAL trade at current Martingale stake ${fmt(state.currentStake)}.`);
+                } else if (cfg.virtual2Enabled) {
+                    state.phase = 'virtual2';
+                    state.virtual2Streak = state.virtual2Losses;
+                    log(`Virtual 1 reached ${cfg.virtualMaxSteps} step(s) — switching to Virtual 2.`);
+                } else {
+                    state.phase = 'real';
+                    log(`Virtual 1 threshold reached — switching to REAL at current Martingale stake ${fmt(state.currentStake)}.`);
+                }
+            }
+            updateStatUI();
+        }
+
+        /* ============================== TICK HANDLER ============================== */
+        function getLastDigit(price) {
+            const str = Number(price).toFixed(state.decimals);
+            return parseInt(str.charAt(str.length - 1));
+        }
+
+        function onRawTick(price) {
+            const digit = getLastDigit(price);
+
+            if (state.pendingVirtual) {
+                const win = evalCondition(state.pendingVirtual.type, digit, state.pendingVirtual.prediction);
+                handleVirtualResult(win);
+                state.pendingVirtual = null;
+            }
+
+            if (state.tradeInFlight && state.ticksUntilSettle > 0 && state.activeContractId && state.pendingTradeInfo) {
+                state.ticksUntilSettle--;
+                if (state.ticksUntilSettle === 0) {
+                    const info = state.pendingTradeInfo;
+                    const win = evalCondition(info.type, digit, info.prediction);
+                    if (!win) {
+                        if (state.lastProcessedContractId !== state.activeContractId) {
+                            state.settledByTick = true;
+                            state.lastProcessedContractId = state.activeContractId;
+                            log(`[tick-settle] LOSS digit=${digit} — immediate martingale`);
+                            handleRealResult(false, -info.stake);
+                        }
+                    } else {
+                        log(`[tick-settle] WIN digit=${digit} — waiting POC for exact profit`);
+                    }
+                }
+            }
+
+            state.digitHistory.push(digit);
+            if (state.digitHistory.length > 5000) state.digitHistory.shift();
+
+            if (cfg.strategy === 'alternate-numbers') {
+                updateAlternateState(digit);
+            }
+
+            renderDigits();
+            if (!state.running) return;
+            updateCycleGate();
+            updateStatUI();
+            if (state.waitingForNextCycle || state.waitCyclesRemaining > 0) return;
+            if (state.phase === 'virtual') {
+                if (cfg.virtualTradesEnabled) attemptVirtualTrade();
+                else attemptRealTrade();
+            } else if (state.phase === 'virtual2') {
+                if (cfg.virtual2Enabled) attemptVirtualTrade();
+                else { state.phase = 'real'; if (!state.tradeInFlight) attemptRealTrade(); }
+            } else {
+                if (!state.tradeInFlight) attemptRealTrade();
+            }
+        }
+
+        function evalCondition(type, digit, prediction) {
+            prediction = (prediction !== null && prediction !== undefined) ? prediction : cfg.predictionDigit;
+            switch (type) {
+                case 'DIGITEVEN':
+                    return digit % 2 === 0;
+                case 'DIGITODD':
+                    return digit % 2 === 1;
+                case 'DIGITOVER':
+                    return digit > prediction;
+                case 'DIGITUNDER':
+                    return digit < prediction;
+                case 'DIGITMATCH':
+                    return digit === prediction;
+                case 'DIGITDIFF':
+                    return digit !== prediction;
+            }
+            return false;
+        }
+
+        /* ============================== REAL TRADES ============================== */
+        function attemptRealTrade() {
+            if (cfg.strategy === 'digit-pad') return;
+            if (cfg.strategy === 'grouped-patterns' && state.waitingCooldown) {
+                if (Date.now() >= state.cooldownUntil) {
+                    state.waitingCooldown = false;
+                    log('Cooldown finished, resuming grouped patterns.');
+                } else {
+                    return;
+                }
+            }
+
+            let type, predictionOverride = null;
+            let patternObj = null;
+
+            if (cfg.strategy === 'patterns') {
+                if (state.cyclingPatterns) {
+                    if (patternList.length === 0) return;
+                    if (state.patternCycleIndex < 0 || state.patternCycleIndex >= patternList.length) {
+                        state.patternCycleIndex = 0;
+                    }
+                    patternObj = patternList[state.patternCycleIndex];
+                    state.lastUsedPatternIndex = state.patternCycleIndex;
+                    log(`Cycling to pattern #${state.patternCycleIndex+1}: ${patternObj.tradeType} ${patternObj.prediction!==null?patternObj.prediction:''} | ${patternObj.pattern}`);
+                } else {
+                    const matched = checkPatternSignal();
+                    if (!matched) return;
+                    patternObj = matched.pattern;
+                    state.lastUsedPatternIndex = matched.index;
+                }
+                type = patternObj.tradeType;
+                predictionOverride = patternObj.prediction;
+                if (state.lossStreak === 0) state.firstTradeTypeOfStreak = type;
+                state.lastTradeType = type;
+                if (patternObj) {
+                    log(`[SIGNAL] Matched ${patternObj.pattern} → ${tradeTypeLabels[type]}${predictionOverride !== null ? ' Differs ' + predictionOverride : ''}`);
+                }
+                buyContract(type, state.currentStake, predictionOverride);
+                return;
+            }
+
+            if (cfg.strategy === 'grouped-patterns') {
+                if (importedGroups.length === 0) {
+                    log('No imported groups. Please upload a file.');
+                    return;
+                }
+                if (state.activeGroupIndex < 0 || state.activeGroupIndex >= importedGroups.length) {
+                    state.activeGroupIndex = 0;
+                    resetGroupState();
+                }
+                if (!state.groupInitialized) {
+                    resetGroupState();
+                }
+
+                if (state.groupVirtualPending) {
+                    const matched = getGroupedSignal();
+                    if (matched) {
+                        state.pendingVirtual = { type: matched.tradeType, prediction: matched.prediction, pattern: matched.pattern };
+                        state.virtualIsFirstTrade = true;
+                        log(`[first virtual] Pattern ${matched.pattern} → DIGITDIFF ${matched.prediction} – will evaluate on first tick`);
+                        return;
+                    }
+                    return;
+                }
+
+                if (state.cyclingPatterns) {
+                    const group = importedGroups[state.activeGroupIndex];
+                    if (!group || group.patterns.length === 0) {
+                        log('Active group has no patterns.');
+                        state.cyclingPatterns = false;
+                        return;
+                    }
+                    if (state.groupCycleIndex < 0 || state.groupCycleIndex >= group.patterns.length) {
+                        state.groupCycleIndex = 0;
+                    }
+                    patternObj = group.patterns[state.groupCycleIndex];
+                    state.groupCycleIndex = (state.groupCycleIndex + 1) % group.patterns.length;
+                    log(`Cycling within group ${state.activeGroupIndex+1} to pattern: ${patternObj.tradeType} ${patternObj.prediction!==null?patternObj.prediction:''} | ${patternObj.pattern}`);
+                } else {
+                    const matched = getGroupedSignal();
+                    if (!matched) return;
+                    patternObj = matched;
+                }
+
+                if (!patternObj) return;
+                type = patternObj.tradeType;
+                predictionOverride = patternObj.prediction;
+                if (state.lossStreak === 0) state.firstTradeTypeOfStreak = type;
+                state.lastTradeType = type;
+                const gIdx = getGroupIndexForPattern(patternObj);
+                state.currentTradeGroupIndex = gIdx;
+                if (patternObj) {
+                    log(`[SIGNAL] Matched ${patternObj.pattern} → ${tradeTypeLabels[type]}${predictionOverride !== null ? ' Differs ' + predictionOverride : ''}`);
+                }
+                buyContract(type, state.currentStake, predictionOverride);
+                return;
+            }
+
+            if (cfg.strategy === 'differ-random') {
+                const signal = getDifferRandomSignal();
+                type = signal.tradeType;
+                predictionOverride = signal.prediction;
+                if (state.lossStreak === 0) state.firstTradeTypeOfStreak = type;
+                state.lastTradeType = type;
+                log(`[DifferRandom] TRADE — ${tradeTypeLabels[type]} ${predictionOverride}`);
+                buyContract(type, state.currentStake, predictionOverride);
+                return;
+            }
+
+            // Alternate Numbers strategy
+            if (cfg.strategy === 'alternate-numbers') {
+                const altSignal = getAlternateSignal();
+                if (!altSignal) return;
+
+                if (state.lossStreak > 0) {
+                    type = getRecoveryTradeType();
+                    predictionOverride = state.alternateState.detectedN;
+                } else {
+                    type = altSignal.tradeType;
+                    predictionOverride = altSignal.prediction;
+                }
+                if (state.lossStreak === 0) state.firstTradeTypeOfStreak = type;
+                state.lastTradeType = type;
+                log(`[AltNums] TRADE — ${tradeTypeLabels[type]} ${predictionOverride} (N=${state.alternateState.detectedN})`);
+                buyContract(type, state.currentStake, predictionOverride);
+                return;
+            }
+
+            // Volatility: trigger at/above the configured percentage, then
+            // take DIGITDIFF using the first digit that is exactly 0%.
+            if (cfg.strategy === 'volatility') {
+                type = 'DIGITDIFF';
+                const signal = checkVolatilitySignal(type);
+                if (!signal) return;
+
+                predictionOverride = signal.prediction;
+                log(`[Volatility] TRADE — DIGITDIFF ${predictionOverride} (trigger digit ${signal.triggerDigit} at ${signal.triggerPercentage.toFixed(2)}%).`);
+            } else {
+                if (state.lossStreak > 0) {
+                    type = getRecoveryTradeType();
+                } else {
+                    type = cfg.tradeType;
+                }
+
+                if (state.lossStreak === 0) {
+                    if (!getSignal()) return;
+                }
+            }
+            if (state.lossStreak === 0) state.firstTradeTypeOfStreak = type;
+            state.lastTradeType = type;
+            buyContract(type, state.currentStake, predictionOverride);
+        }
+
+        function buyContract(tradeType, stake, predictionOverride) {
+            if (!state.authorized) { log('Cannot place trade — not authorized.'); return; }
+            if (state.tradeInFlight) return;
+
+            log(`[TRADE] Stake=${fmt(stake)}, LossStreak=${state.lossStreak}, Type=${tradeType}${predictionOverride !== null ? ' Differs ' + predictionOverride : ''}`);
+
+            state.tradeInFlight = true;
+            state.settledByTick = false;
+            state.ticksUntilSettle = 0;
+
+            const pred = (predictionOverride !== null && predictionOverride !== undefined) ? predictionOverride : cfg
+            .predictionDigit;
+
+            state.pendingTradeInfo = {
+                type: tradeType,
+                prediction: pred,
+                stake: stake
+            };
+
+            const params = {
+                buy: 1,
+                price: stake,
+                parameters: {
+                    amount: stake,
+                    basis: 'stake',
+                    contract_type: tradeType,
+                    currency: state.currency || 'USD',
+                    duration: 1,
+                    duration_unit: 't',
+                    underlying_symbol: cfg.symbol
+                }
+            };
+            if (tradeTypeNeedsPrediction.includes(tradeType)) params.parameters.barrier = String(pred);
+            send(params);
+            log(`[real] ${tradeType} stake=${fmt(stake)} streak=${state.lossStreak}`);
+        }
+
+        function onBuyResponse(data) {
+            if (!data.buy) {
+                state.tradeInFlight = false;
+                state.pendingTradeInfo = null;
+                state.ticksUntilSettle = 0;
+                return;
+            }
+            state.activeContractId = data.buy.contract_id;
+            state.lastProcessedContractId = null;
+            state.settledByTick = false;
+            state.ticksUntilSettle = 1;
+            send({ proposal_open_contract: 1, contract_id: data.buy.contract_id, subscribe: 1 });
+            startPocPoll(data.buy.contract_id);
+        }
+
+        function onPOC(data) {
+            const poc = data.proposal_open_contract;
+            if (!poc) return;
+
+            if (data.subscription && data.subscription.id) {
+                state.pocSubId = data.subscription.id;
+            }
+
+            const isDone = poc.is_sold || poc.status === 'sold' || (poc.is_expired && poc.profit !== undefined && poc.profit !== null);
+            if (!isDone) return;
+
+            const cid = poc.contract_id;
+            if (cid !== state.activeContractId && state.lastProcessedContractId !== cid) {
+                if (data.subscription?.id) send({ forget: data.subscription.id });
+                return;
+            }
+            if (cid === state.lastProcessedContractId) {
+                if (data.subscription?.id) send({ forget: data.subscription.id });
+                clearPocPoll();
+                return;
+            }
+
+            state.lastProcessedContractId = cid;
+            clearPocPoll();
+
+            const profit = num(poc.profit);
+            const win = profit > 0;
+
+            if (state.settledByTick && !win) {
+                state.settledByTick = false;
+                if (data.subscription?.id) send({ forget: data.subscription.id });
+                return;
+            }
+
+            state.settledByTick = false;
+            handleRealResult(win, profit);
+
+            if (data.subscription?.id) send({ forget: data.subscription.id });
+            else if (state.pocSubId) { send({ forget: state.pocSubId });
+                state.pocSubId = null; }
+        }
+
+        function handleRealResult(win, profit) {
+            state.tradeInFlight = false;
+            state.ticksUntilSettle = 0;
+            state.pendingTradeInfo = null;
+            clearPocPoll();
+
+            state.totalProfit += profit;
+            log(`[P/L] profit=${fmt(profit)}, total=${fmt(state.totalProfit)}`);
+
+            if (win) {
+                playResultSound(true);
+                state.wins++;
+                log(`[real] WIN profit=${fmt(profit)}`);
+                state.lossStreak = 0;
+                state.currentStake = cfg.stake;
+                state.firstTradeTypeOfStreak = null;
+                log(`[stake] Reset to base stake ${fmt(state.currentStake)} (loss streak 0)`);
+
+                if (cfg.strategy === 'alternate-numbers') {
+                    resetAlternateState();
+                    log('[AltNums] Win — alternate state reset.');
+                }
+
+                if (cfg.strategy === 'grouped-patterns') {
+                    state.cyclingPatterns = false;
+                    state.groupCycleIndex = 0;
+                    advanceToNextGroup();
+                    state.waitingCooldown = true;
+                    state.cooldownUntil = Date.now() + (state.cooldownSeconds * 1000);
+                    log(`Cooldown active for ${state.cooldownSeconds} seconds. No trades will be placed.`);
+                } else {
+                    if (cfg.strategy === 'patterns') {
+                        state.cyclingPatterns = false;
+                        state.patternCycleIndex = -1;
+                        log('Pattern cycling reset – back to normal pattern matching.');
+                    }
+                }
+
+                if (cfg.tradeOnReal === 'untilWin' || cfg.tradeOnReal === 'single') {
+                    if (cfg.virtualTradesEnabled) {
+                        state.phase = 'virtual';
+                        state.virtualStreak = 0;
+                    }
+                }
+                state.waitingForNextCycle = true;
+
+                // Digit Pad has no post-win cooldown.
+                if (cfg.strategy !== 'digit-pad') {
+                    applyWaitAfterResult();
+                } else {
+                    state.waitCyclesRemaining = 0;
+                    state.waitingForNextCycle = false;
+                }
+
+            } else {
+                playResultSound(false);
+                state.losses++;
+                log(`[real] LOSS profit=${fmt(profit)}`);
+                state.lossStreak++;
+                state.currentStake = computeStake(state.lossStreak);
+                log(`[stake] Loss streak ${state.lossStreak} → stake ${fmt(state.currentStake)}`);
+
+                if (cfg.strategy === 'alternate-numbers') {
+                    resetAlternateState();
+                    log('[AltNums] Loss — detection restarted. Money management applies to next trade.');
+                }
+
+                if (cfg.strategy === 'patterns' || cfg.strategy === 'grouped-patterns') {
+                    if (!state.cyclingPatterns) {
+                        state.cyclingPatterns = true;
+                        if (cfg.strategy === 'patterns') {
+                            state.patternCycleIndex = (state.lastUsedPatternIndex + 1) % patternList.length;
+                            log(`Entering loss cycle – next pattern will be #${state.patternCycleIndex+1}`);
+                        } else {
+                            state.groupCycleIndex = 0;
+                            log(`Entering loss cycle – will cycle through patterns of current group.`);
+                        }
+                    } else {
+                        if (cfg.strategy === 'patterns') {
+                            state.patternCycleIndex = (state.patternCycleIndex + 1) % patternList.length;
+                            log(`Advancing to pattern #${state.patternCycleIndex+1} for next trade`);
+                        } else {
+                            log(`Advancing within group for next trade.`);
+                        }
+                    }
+                }
+
+                if (cfg.tradeOnReal === 'single') {
+                    if (cfg.virtualTradesEnabled) {
+                        state.phase = 'virtual';
+                        state.virtualStreak = 0;
+                        state.virtual2Losses = 0;
+                        state.virtual2Streak = 0;
+                        state.realPendingAfterVirtual2 = false;
+                    }
+                    // IMPORTANT: in SINGLE real-trade mode, keep the Martingale
+                    // loss streak after a real loss. The next Virtual 1 cycle must
+                    // carry the increased stake forward instead of resetting to base.
+                    // A real WIN already resets the streak above.
+                    if (cfg.moneyManagement !== 'martingale') {
+                        state.lossStreak = 0;
+                        state.currentStake = cfg.stake;
+                    }
+                    if (cfg.strategy === 'patterns' || cfg.strategy === 'grouped-patterns') {
+                        state.cyclingPatterns = false;
+                        if (cfg.strategy === 'patterns') state.patternCycleIndex = -1;
+                        else state.groupCycleIndex = 0;
+                    }
+                    applyWaitAfterResult();
+                } else {
+                    if (state.lossStreak >= cfg.maxSteps) {
+                        log('Max steps reached — stopping.');
+                        stopBot();
+                        updateStatUI();
+                        return;
+                    }
+                    applyWaitAfterResult();
+                    if (cfg.waitAfterResult === 'none') {
+                        scheduleImmediateMartingale();
+                    }
+                }
+            }
+            checkTPSL();
+            updateStatUI();
+        }
+
+        function applyWaitAfterResult() {
+            if (cfg.waitAfterResult !== 'none') state.waitCyclesRemaining = parseInt(cfg.waitAfterResult) || 0;
+        }
+
+        function checkTPSL() {
+            if (cfg.takeProfit > 0 && state.totalProfit >= cfg.takeProfit) { log(`Take Profit hit (${fmt(state.totalProfit)}). Stopping.`);
+                stopBot(); } else if (cfg.stopLoss > 0 && state.totalProfit <= -cfg.stopLoss) { log(
+                    `Stop Loss hit (${fmt(state.totalProfit)}). Stopping.`);
+                stopBot(); }
+        }
+
+        /* ============================== UI HELPERS ============================== */
+        function updateStrategyVisibility() {
+            const val = $('strategy').value;
+            const isPat = val === 'patterns' || val === 'grouped-patterns';
+            const isGrouped = val === 'grouped-patterns';
+            const isAlternate = val === 'alternate-numbers';
+            const isDifferRandom = val === 'differ-random';
+            const isDigitPad = val === 'digit-pad';
+
+            $('patternConfig').classList.toggle('hidden', !isPat);
+            $('volatilityConfig').classList.toggle('hidden', isPat || isAlternate || isDifferRandom || isDigitPad);
+            $('alternateNumbersConfig').classList.toggle('hidden', !isAlternate);
+            $('digitPadConfig').classList.toggle('hidden', !isDigitPad);
+
+            const gs = $('groupedSection');
+            gs.classList.toggle('hidden', !isGrouped);
+
+            $('predictionRow').classList.toggle('hidden', isAlternate || isDifferRandom || isDigitPad || !tradeTypeNeedsPrediction.includes($('tradeType').value));
+
+            const helpMap = {
+                volatility: 'Volatility: watches digits 0–9. When any digit reaches or exceeds the Trigger Percentage, the bot waits for a digit that is exactly 0%. It then places DIGITDIFF using the first 0% digit (0–9 order) and starts a 40-second cooldown.',
+                patterns: 'Patterns: trades when the last digits match a manually defined pattern. Supports 0-9, E (even), O (odd), and = (equal to previous).',
+                'grouped-patterns': 'Grouped Patterns: upload a .txt file with 3-8 digit numbers. Each number generates patterns dynamically: Differs digit i if the preceding digits have appeared (e.g., 4176 -> Differs 1 if 4 appears, Differs 7 if 41 appears, Differs 6 if 417 appears).\n\nAfter a win, the bot enforces a configurable cooldown (default 30s) and moves to the next group. You can choose to loop or stop after the last group.\n\n"1st trade virtual" makes the first trade of each group virtual. If it wins, move to next group without real trade; if it loses, start real trading for that group.\n\n⚠️ When using "1st trade virtual", the global Virtual Trades option is automatically ignored to avoid conflicts.',
+                'alternate-numbers': 'Alternate Numbers: Auto-detects first pattern <b>N A1 N A2 N</b> (A1, A2 ≠ N, N ≠ 8).\n\nThen waits for a <b>second</b> pattern <b>N A3 N A4</b> (4 digits, A3, A4 ≠ N) that starts after the first pattern ends.\n\nOnce the second pattern is found, places a <b>Digit Differs N</b> trade.\n\n<b>🔔 Bell sound</b> rings when the first pattern is detected.\n\n<b>Money Management:</b> Martingale, D\'Alembert, Stake List — all work as usual.\n\n<b>After win:</b> State resets and detection starts fresh.\n\n<b>After loss:</b> Detection resets (new first pattern) but loss streak and stake progression continue.\n\n<b>Timeout:</b> If no second pattern appears within the set time, detection restarts.',
+                'differ-random': 'Differ random: Chooses a completely random digit from 0 to 9 for every Digit Differs trade.',
+                'digit-pad': 'Digit Pad: tap any digit from 0 to 9 to place a 1-tick Digit Differs trade using that digit as the barrier. The trade is sent immediately when the button is tapped.'
+            };
+            $('helpBody').innerHTML = `<p>${helpMap[val] || 'Select a strategy to learn more.'}</p>`;
+
+            toggleVirtualTradesDisabled();
+
+            if (isAlternate) {
+                updateAlternateUI();
+                if (state.digitHistory.length > 0) {
+                    runAlternateOnHistory();
+                }
+            }
+        }
+        /* ============================== DIGIT PAD ============================== */
+        function buildDigitPad() {
+            const grid = $('digitPadGrid');
+            if (!grid || grid.children.length) return;
+            for (let digit = 0; digit <= 9; digit++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'digit-pad-btn';
+                btn.textContent = String(digit);
+                btn.setAttribute('aria-label', `Digit ${digit} — Differs`);
+                btn.addEventListener('click', () => placeDigitPadTrade(digit));
+                grid.appendChild(btn);
+            }
+        }
+
+        function placeDigitPadTrade(digit) {
+            if ($('strategy').value !== 'digit-pad') return;
+            if (!ws || ws.readyState !== 1) { alert('Please connect first.'); return; }
+            if (!activeAccount) { alert('Please select an account.'); return; }
+            if (!state.authorized) { log('Cannot place Digit Pad trade — account is not authorized.'); return; }
+
+            // If the strategy is not running yet, initialize it first. This keeps the
+            // first tap immediate while still using the existing account/session setup.
+            if (!state.running) {
+                startBot();
+                if (!state.running) return;
+            }
+
+            const stake = parseFloat($('stake').value) || 1;
+            if (state.tradeInFlight) {
+                log('[DigitPad] Trade already in flight — tap ignored until it settles.');
+                return;
+            }
+
+            state.currentStake = stake;
+            state.lastTradeType = 'DIGITDIFF';
+            if (state.lossStreak === 0) state.firstTradeTypeOfStreak = 'DIGITDIFF';
+            log(`[DigitPad] DIGITDIFF ${digit} — sending 1-tick trade now.`);
+            buyContract('DIGITDIFF', stake, digit);
+
+            // Digit Pad is a one-trade manual mode: stop the bot immediately
+            // after sending the selected trade. The contract can still settle
+            // normally and its WIN/LOSS result will still be processed.
+            state.running = false;
+            log('[DigitPad] One manual trade placed — bot stopped.');
+            updateStatUI();
+        }
+
+        buildDigitPad();
+
+        // Browsers commonly require a user gesture before WebAudio can play.
+        document.addEventListener('pointerdown', () => {
+            ensureAudioContext();
+        }, { once: true });
+
+        $('strategy').addEventListener('change', updateStrategyVisibility);
+        setTimeout(updateStrategyVisibility, 0);
+
+        function updatePredictionVisibility() {
+            const isAlternate = $('strategy').value === 'alternate-numbers';
+            const isDifferRandom = $('strategy').value === 'differ-random';
+            const isDigitPad = $('strategy').value === 'digit-pad';
+            $('predictionRow').classList.toggle('hidden', isAlternate || isDifferRandom || isDigitPad || !tradeTypeNeedsPrediction.includes($('tradeType').value));
+        }
+        $('tradeType').addEventListener('change', updatePredictionVisibility);
+        updatePredictionVisibility();
+
+        function updateModalPrediction() {
+            $('modalPredictionField').classList.toggle('hidden', !tradeTypeNeedsPrediction.includes($('modalTradeType').value));
+        }
+        $('modalTradeType').addEventListener('change', updateModalPrediction);
+
+        $('market').addEventListener('change', () => {
+            if (ws && ws.readyState === 1) resubscribeSymbol($('market').value);
+        });
+
+        function updateMoneyManagementUI() {
+            const mm = $('moneyManagement').value;
+            const row = $('stakeListRow');
+            if (mm === 'stakelist') row.classList.add('visible');
+            else row.classList.remove('visible');
+        }
+        $('moneyManagement').addEventListener('change', updateMoneyManagementUI);
+        updateMoneyManagementUI();
+
+        /* ---------- Virtual trades vs 1st trade virtual conflict prevention ---------- */
+        function toggleVirtualTradesDisabled() {
+            const isGrouped = $('strategy').value === 'grouped-patterns';
+            const firstTradeVirtual = $('firstTradeVirtual').checked;
+            const vtSelect = $('virtualTrades');
+            if (isGrouped && firstTradeVirtual) {
+                vtSelect.value = 'disabled';
+                vtSelect.disabled = true;
+                vtSelect.style.opacity = '0.5';
+            } else {
+                vtSelect.disabled = false;
+                vtSelect.style.opacity = '1';
+            }
+        }
+        $('firstTradeVirtual').addEventListener('change', toggleVirtualTradesDisabled);
+        toggleVirtualTradesDisabled();
+        $('virtual2TradeOn').disabled = true;
+
+        /* ============================== PATTERN CHIPS ============================== */
+        function renderPatternChips() {
+            const row = $('patternChipsRow');
+            row.querySelectorAll('.pattern-chip').forEach(el => el.remove());
+            const addBtn = $('addPatternBtn');
+
+            patternList.forEach((p, idx) => {
+                const chip = document.createElement('div');
+                chip.className = 'pattern-chip';
+                let label = tradeTypeLabels[p.tradeType] || p.tradeType;
+                if (p.prediction !== null && p.prediction !== undefined) label += ' ' + p.prediction;
+                label += ' | ' + p.pattern;
+                if (p.source === 'imported') {
+                    label += ' 📁';
+                }
+                chip.innerHTML = `<span>${label}</span>`;
+                const rm = document.createElement('button');
+                rm.className = 'chip-remove';
+                rm.textContent = '✕';
+                rm.addEventListener('click', () => {
+                    const removed = patternList.splice(idx, 1)[0];
+                    if (removed && removed.source === 'imported' && removed.groupId) {
+                        const gIdx = importedGroups.findIndex(g => g.groupId === removed.groupId);
+                        if (gIdx !== -1) {
+                            importedGroups[gIdx].patterns = importedGroups[gIdx].patterns.filter(p =>
+                                p._uid !== removed._uid);
+                            if (importedGroups[gIdx].patterns.length === 0) {
+                                importedGroups.splice(gIdx, 1);
+                            }
+                        }
+                    }
+                    renderPatternChips();
+                    renderGroups();
+                });
+                chip.appendChild(rm);
+                row.insertBefore(chip, addBtn);
+            });
+        }
+
+        /* ============================== GROUPED PATTERNS UI ============================== */
+        function renderGroups() {
+            const container = $('groupList');
+            container.innerHTML = '';
+            if (importedGroups.length === 0) {
+                container.innerHTML = '<div class="group-empty">No imported pattern groups yet. Upload a .txt file with 3-8 digit numbers.</div>';
+                return;
+            }
+
+            importedGroups.forEach((group, gi) => {
+                const card = document.createElement('div');
+                card.className = 'group-card';
+
+                const header = document.createElement('div');
+                header.className = 'group-card-header';
+                const idSpan = document.createElement('span');
+                idSpan.className = 'group-id';
+                idSpan.textContent = `📁 ${group.groupId}`;
+                const actions = document.createElement('div');
+                actions.className = 'group-actions';
+                const rmBtn = document.createElement('button');
+                rmBtn.className = 'btn-sm danger';
+                rmBtn.textContent = 'Remove Group';
+                rmBtn.addEventListener('click', () => {
+                    removeGroup(gi);
+                });
+                actions.appendChild(rmBtn);
+                header.appendChild(idSpan);
+                header.appendChild(actions);
+                card.appendChild(header);
+
+                const chipsDiv = document.createElement('div');
+                chipsDiv.className = 'group-chips';
+                group.patterns.forEach((p, pi) => {
+                    const chip = document.createElement('div');
+                    chip.className = 'pattern-chip';
+                    let label = tradeTypeLabels[p.tradeType] || p.tradeType;
+                    if (p.prediction !== null && p.prediction !== undefined) label += ' ' + p.prediction;
+                    label += ' | ' + p.pattern;
+                    chip.innerHTML = `<span>${label}</span>`;
+                    const rm = document.createElement('button');
+                    rm.className = 'chip-remove';
+                    rm.textContent = '✕';
+                    rm.addEventListener('click', () => {
+                        const idx = patternList.findIndex(q => q._uid === p._uid);
+                        if (idx !== -1) {
+                            patternList.splice(idx, 1);
+                        }
+                        group.patterns.splice(pi, 1);
+                        if (group.patterns.length === 0) {
+                            importedGroups.splice(gi, 1);
+                        }
+                        renderPatternChips();
+                        renderGroups();
+                    });
+                    chip.appendChild(rm);
+                    chipsDiv.appendChild(chip);
+                });
+                card.appendChild(chipsDiv);
+                container.appendChild(card);
+            });
+        }
+
+        function removeGroup(index) {
+            const group = importedGroups[index];
+            if (!group) return;
+            const uids = new Set(group.patterns.map(p => p._uid));
+            patternList = patternList.filter(p => !uids.has(p._uid));
+            importedGroups.splice(index, 1);
+            renderPatternChips();
+            renderGroups();
+            updateImportStatus('Group removed.', 'ok');
+        }
+
+        function clearAllImported() {
+            if (importedGroups.length === 0) return;
+            if (!confirm('Remove all imported pattern groups?')) return;
+            const uids = new Set();
+            importedGroups.forEach(g => g.patterns.forEach(p => uids.add(p._uid)));
+            patternList = patternList.filter(p => !uids.has(p._uid));
+            importedGroups = [];
+            renderPatternChips();
+            renderGroups();
+            updateImportStatus('All imported patterns cleared.', 'ok');
+        }
+
+        function updateImportStatus(msg, type = 'ok') {
+            const el = $('importStatus');
+            el.innerHTML = `<span class="${type}">${msg}</span>`;
+            setTimeout(() => { el.innerHTML = ''; }, 4000);
+        }
+
+        /* ============================== FILE UPLOAD ============================== */
+        let pendingFile = null;
+
+        $('fileInput').addEventListener('change', function(e) {
+            const file = this.files[0];
+            if (file) {
+                pendingFile = file;
+                $('uploadFileName').textContent = file.name;
+            } else {
+                pendingFile = null;
+                $('uploadFileName').textContent = 'No file chosen';
+            }
+        });
+
+        $('uploadBtn').addEventListener('click', function() {
+            if (!pendingFile) {
+                updateImportStatus('Please choose a .txt file first.', 'err');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const content = evt.target.result;
+                processFileContent(content);
+                pendingFile = null;
+                $('fileInput').value = '';
+                $('uploadFileName').textContent = 'No file chosen';
+            };
+            reader.onerror = function() {
+                updateImportStatus('Error reading file.', 'err');
+            };
+            reader.readAsText(pendingFile);
+        });
+
+        function processFileContent(text) {
+            const lines = text.split(/\r?\n/);
+            let validCount = 0,
+                errorCount = 0;
+            const errors = [];
+
+            lines.forEach((line, idx) => {
+                const trimmed = line.trim();
+                if (trimmed === '') return;
+                if (!/^[0-9]{3,8}$/.test(trimmed)) {
+                    errorCount++;
+                    errors.push(`Line ${idx+1}: "${trimmed}" — must be exactly 3 to 8 digits (0-9).`);
+                    return;
+                }
+                const digits = trimmed.split('').map(Number);
+                const groupId = trimmed;
+                const patterns = [];
+                const L = digits.length;
+
+                for (let i = 2; i <= L; i++) {
+                    let pattern = '';
+                    for (let j = 0; j < i - 1; j++) {
+                        pattern += String(digits[j]);
+                    }
+                    let prediction = digits[i - 1];
+                    const pObj = {
+                        tradeType: 'DIGITDIFF',
+                        prediction: prediction,
+                        pattern: pattern,
+                        source: 'imported',
+                        groupId: groupId,
+                        _uid: `imported_${groupId}_${i}_${Date.now()}_${Math.random()}`
+                    };
+                    patterns.push(pObj);
+                    patternList.push(pObj);
+                }
+
+                importedGroups.push({ groupId, patterns });
+                validCount++;
+            });
+
+            if (errors.length) {
+                const msg = `Imported ${validCount} groups. ${errors.length} error(s): ${errors.slice(0,3).join(' ')}${errors.length>3?` (+${errors.length-3} more)`:''}`;
+                updateImportStatus(msg, 'err');
+                errors.forEach(e => log('⚠️ ' + e));
+            } else if (validCount === 0) {
+                updateImportStatus('No valid 3-8 digit numbers found in the file.', 'err');
+            } else {
+                updateImportStatus(`Successfully imported ${validCount} pattern group(s).`, 'ok');
+                log(`Imported ${validCount} pattern groups from file.`);
+            }
+
+            renderPatternChips();
+            renderGroups();
+        }
+
+        $('clearAllImportedBtn').addEventListener('click', clearAllImported);
+
+        /* ---- manual pattern add ---- */
+        $('addPatternBtn').addEventListener('click', () => {
+            $('modalTradeType').value = 'DIGITEVEN';
+            $('modalPattern').value = '000';
+            $('modalPrediction').value = '0';
+            updateModalPrediction();
+            $('addPatternModal').classList.remove('hidden');
+        });
+        $('closeAddModal').addEventListener('click', () => $('addPatternModal').classList.add('hidden'));
+        $('cancelAddModal').addEventListener('click', () => $('addPatternModal').classList.add('hidden'));
+
+        function validatePattern(pattern) {
+            pattern = pattern.toUpperCase().trim();
+            if (pattern.length === 0) return { valid: false, msg: 'Pattern cannot be empty.' };
+            if (!/^[0-9E=O]+$/.test(pattern)) {
+                return { valid: false, msg: 'Invalid characters. Only 0-9, E, O, and = are allowed.' };
+            }
+            if (pattern[0] === '=') {
+                return { valid: false, msg: 'Pattern cannot start with "=".' };
+            }
+            return { valid: true };
+        }
+
+        $('confirmAddModal').addEventListener('click', () => {
+            const tt = $('modalTradeType').value;
+            let pat = $('modalPattern').value.trim().toUpperCase();
+            const validation = validatePattern(pat);
+            if (!validation.valid) { alert(validation.msg); return; }
+            const pred = tradeTypeNeedsPrediction.includes(tt) ? parseInt($('modalPrediction').value) : null;
+            const pObj = {
+                tradeType: tt,
+                prediction: pred,
+                pattern: pat,
+                source: 'manual',
+                groupId: null,
+                _uid: `manual_${Date.now()}_${Math.random()}`
+            };
+            patternList.push(pObj);
+            renderPatternChips();
+            renderGroups();
+            $('addPatternModal').classList.add('hidden');
+        });
+
+        /* ---- help ---- */
+        $('stratHelpBtn').addEventListener('click', () => {
+            $('helpModal').classList.remove('hidden');
+        });
+        $('closeHelpModal').addEventListener('click', () => $('helpModal').classList.add('hidden'));
+        ['addPatternModal', 'helpModal'].forEach(id => {
+            $(id).addEventListener('click', function(e) { if (e.target === this) this.classList.add('hidden'); });
+        });
+
+        /* ============================== DIGITS DISPLAY ============================== */
+        function renderDigits() {
+            const row = $('digitsRow'),
+                last = state.digitHistory.slice(-25);
+            row.innerHTML = '';
+            last.forEach(d => {
+                const el = document.createElement('div');
+                el.className = 'digit ' + (d % 2 === 0 ? 'even' : 'odd');
+                el.textContent = d;
+                row.appendChild(el);
+            });
+        }
+
+        /* ============================== STATS ============================== */
+        function updateStatUI() {
+            $('statPhase').textContent = ({virtual:'VIRTUAL 1', virtual2:'VIRTUAL 2', real:'REAL'})[state.phase] || state.phase.toUpperCase();
+            let cycleText = state.waitingForNextCycle ? 'Waiting' : (state.waitCyclesRemaining > 0 ? state
+                .waitCyclesRemaining + ' cyc' : 'Active');
+            if (state.waitingCooldown) {
+                const remaining = Math.max(0, Math.ceil((state.cooldownUntil - Date.now()) / 1000));
+                cycleText = `Cooldown ${remaining}s`;
+            }
+            $('statCycle').textContent = cycleText;
+            $('statLossStreak').textContent = state.lossStreak;
+            $('statStake').textContent = fmt(state.currentStake);
+            $('statWL').textContent = `${state.wins} / ${state.losses}`;
+            const pl = $('statPL');
+            pl.textContent = fmt(state.totalProfit);
+            pl.className = state.totalProfit >= 0 ? 'pos' : 'neg';
+        }
+
+        /* ============================== START / STOP ============================== */
+        function gatherConfig() {
+            const mm = $('moneyManagement').value;
+            let stakeList = [];
+            if (mm === 'stakelist') {
+                stakeList = parseStakeList($('stakeList').value);
+                if (stakeList.length === 0) stakeList = [parseFloat($('stake').value) || 1];
+            }
+            return {
+                symbol: $('market').value,
+                strategy: $('strategy').value,
+                tradeType: $('tradeType').value,
+                digitsQuantity: parseInt($('digitsQuantity').value) || 100,
+                volThreshold: (() => { const v = parseFloat($('volThreshold').value); return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 0; })(),
+                predictionDigit: null,
+                stake: parseFloat($('stake').value) || 1,
+                takeProfit: parseFloat($('takeProfit').value) || 0,
+                stopLoss: parseFloat($('stopLoss').value) || 0,
+                recoverType: $('recoverType').value,
+                moneyManagement: mm,
+                factor: parseFloat($('factor').value) || 2,
+                maxSteps: parseInt($('maxSteps').value) || 20,
+                virtualTradesEnabled: $('virtualTrades').value === 'enabled',
+                virtualMaxSteps: parseInt($('virtualMaxSteps').value) || 3,
+                tradeOnVirtual2: 'single',
+                virtual2Enabled: $('virtual2Enabled').value === 'enabled',
+                virtual2MaxSteps: parseInt($('virtual2MaxSteps').value) || 1,
+                virtual2TradeOn: 'real',
+                virtual2CountSteps: $('virtual2CountSteps').value,
+                tradeOnReal: 'single',
+                countSteps: $('countSteps').value,
+                waitAfterResult: $('waitAfterResult').value,
+                loopGroups: $('loopGroups').checked,
+                cooldownSeconds: parseInt($('cooldownSeconds').value) || 30,
+                firstTradeVirtual: $('firstTradeVirtual').checked,
+                stakeList: stakeList,
+                altTimeout: parseInt($('altTimeout').value) || 60
+            };
+        }
+
+        function setInputsDisabled(disabled) {
+            document.querySelectorAll('.panel select,.panel input').forEach(el => {
+                if (['appId', 'apiToken'].includes(el.id)) return;
+                el.disabled = disabled;
+            });
+            $('addPatternBtn').disabled = disabled;
+            $('uploadBtn').disabled = disabled;
+            $('fileInput').disabled = disabled;
+            $('clearAllImportedBtn').disabled = disabled;
+            document.querySelectorAll('.acc-card').forEach(c => {
+                c.style.opacity = disabled ? '0.5' : '1';
+                c.style.pointerEvents = disabled ? 'none' : 'auto';
+            });
+            toggleVirtualTradesDisabled();
+        }
+
+        function startBot() {
+            if (!ws || ws.readyState !== 1) { alert('Please connect first.'); return; }
+            if (!activeAccount) { alert('Please select an account.'); return; }
+            if (($('strategy').value === 'patterns' || $('strategy').value === 'grouped-patterns') && patternList.length ===
+                0) {
+                alert('Please add at least one pattern.');
+                return;
+            }
+            if ($('strategy').value === 'grouped-patterns' && importedGroups.length === 0) {
+                alert('Grouped Patterns selected but no imported groups. Please upload a file.');
+                return;
+            }
+            if (!isDemo(activeAccount)) {
+                if (!confirm(
+                        `⚠️ You are about to trade on a REAL account (${activeAccount.loginid||activeAccount.account_id}).\n\nReal funds will be used. Continue?`
+                        )) return;
+            }
+
+            cfg = gatherConfig();
+
+            if (cfg.strategy === 'grouped-patterns' && cfg.firstTradeVirtual) {
+                cfg.virtualTradesEnabled = false;
+                log('Info: Global Virtual Trades are disabled because "1st trade virtual" is active for grouped patterns.');
+            }
+
+            if (cfg.symbol !== historySymbol) {
+                resubscribeSymbol(cfg.symbol);
+            }
+
+            state.running = true;
+            state.phase = cfg.virtualTradesEnabled ? 'virtual' : 'real';
+            state.lossStreak = 0;
+            state.virtualStreak = 0;
+            state.virtual2Streak = 0;
+            state.currentStake = cfg.stake;
+            state.firstTradeTypeOfStreak = null;
+            state.lastTradeType = null;
+            state.totalProfit = 0;
+            state.wins = 0;
+            state.losses = 0;
+            state.waitingForNextCycle = false;
+            state.waitCyclesRemaining = 0;
+            state.lastCycleIdx = undefined;
+
+            // Digit Pad never uses a post-result cooldown.
+            if ($('strategy').value === 'digit-pad') {
+                cfg.waitAfterResult = 'none';
+            }
+            state.patternMatched = false;
+            state.cyclingPatterns = false;
+            state.patternCycleIndex = -1;
+            state.lastUsedPatternIndex = -1;
+            state.tradeInFlight = false;
+            state.activeContractId = null;
+            state.lastProcessedContractId = null;
+            state.pendingTradeInfo = null;
+            state.ticksUntilSettle = 0;
+            state.settledByTick = false;
+            state.pocSubId = null;
+            state.waitingCooldown = false;
+            state.cooldownUntil = 0;
+            state.volatilityTriggerArmed = true;
+            state.volatilityTriggerCooldownUntil = 0;
+            clearPocPoll();
+
+            state.activeGroupIndex = importedGroups.length > 0 ? 0 : -1;
+            state.groupCycleIndex = 0;
+            state.currentTradeGroupIndex = -1;
+            state.loopGroups = cfg.loopGroups;
+            state.cooldownSeconds = cfg.cooldownSeconds;
+            state.groupVirtualPending = false;
+            state.groupRealModeActive = false;
+            state.groupInitialized = false;
+            state.virtualIsFirstTrade = false;
+            if (cfg.strategy === 'grouped-patterns' && state.activeGroupIndex >= 0) {
+                resetGroupState();
+            }
+
+            resetAlternateState();
+            if (cfg.strategy === 'alternate-numbers') {
+                log('Alternate Numbers strategy active. Detecting N_A1_N_A2_N pattern (N cannot be 8)...');
+                if (state.digitHistory.length > 0) {
+                    runAlternateOnHistory();
+                }
+            }
+
+            setInputsDisabled(true);
+            $('startBtn').textContent = '■ STOP THE STRATEGY';
+            $('startBtn').classList.add('stop');
+            updateStatUI();
+            log(
+                `Bot started on ${isDemo(activeAccount)?'DEMO':'REAL'} account ${activeAccount.loginid||activeAccount.account_id}. Phase: ${state.phase}`
+                );
+            if (cfg.strategy === 'patterns' || cfg.strategy === 'grouped-patterns') {
+                log(`Pattern strategy: ${patternList.length} pattern(s) loaded.`);
+                if (cfg.strategy === 'grouped-patterns') {
+                    log(`Grouped Patterns: ${importedGroups.length} group(s) imported. Starting with group 1.`);
+                    log(`Win cooldown: ${state.cooldownSeconds}s delay and move to next group. Loop: ${state.loopGroups ? 'ON' : 'OFF'}`);
+                    if (cfg.firstTradeVirtual) {
+                        log(`1st trade virtual ENABLED: first trade of each group will be virtual. Win -> cooldown then next group, Loss -> real trades.`);
+                        log(`Global Virtual Trades are automatically disabled when this option is active.`);
+                    }
+                }
+            }
+            if (cfg.strategy === 'volatility') {
+                log(`Volatility trigger active: any digit >= ${cfg.volThreshold}% → first 0% digit → DIGITDIFF. Cooldown: 40s.`);
+            }
+            if (cfg.strategy === 'differ-random') {
+                log('Differ random strategy active. Generating random prediction digits (0-9) per trade.');
+            }
+            if (cfg.strategy === 'alternate-numbers') {
+                log(`Alternate Numbers: detecting N_A1_N_A2_N, then waiting for N_A3_N_A4 (non-overlapping). Timeout: ${cfg.altTimeout}s.`);
+                log('🔔 Bell will ring on first pattern detection.');
+            }
+            if (cfg.moneyManagement === 'martingale') {
+                log(`Martingale: stake = ${cfg.stake} * ${cfg.factor}^lossStreak (applied immediately after each loss).`);
+            } else if (cfg.moneyManagement === 'stakelist') {
+                log(`Stake list: ${cfg.stakeList.join(', ')}`);
+                log(`Base stake: ${cfg.stake}`);
+                log(`Stake sequence: loss 1→${cfg.stakeList[0]||'N/A'}, loss 2→${cfg.stakeList[1]||'N/A'}, ...`);
+            }
+            log('Fast loss recovery ON — volatility strategy uses a 40s trigger cooldown after each trade.');
+        }
+
+        function stopBot() {
+            state.running = false;
+            state.tradeInFlight = false;
+            state.activeContractId = null;
+            state.lastProcessedContractId = null;
+            state.pendingTradeInfo = null;
+            state.ticksUntilSettle = 0;
+            state.settledByTick = false;
+            state.waitingCooldown = false;
+            state.cooldownUntil = 0;
+            clearPocPoll();
+            resetAlternateState();
+            setInputsDisabled(false);
+            $('startBtn').textContent = '▶ START THE STRATEGY';
+            $('startBtn').classList.remove('stop');
+            log('Bot stopped.');
+            state.cyclingPatterns = false;
+            state.patternCycleIndex = -1;
+            state.groupCycleIndex = 0;
+            state.pendingVirtual = null;
+            state.virtualIsFirstTrade = false;
+            state.groupVirtualPending = false;
+            resetAlternateState();
+        }
+
+        $('startBtn').addEventListener('click', () => { if (state.running) stopBot();
+            else startBot(); });
+
+        /* ============================== INIT ============================== */
+        updateStatUI();
+        renderPatternChips();
+        renderGroups();
+        updateAlternateUI();
+        log('Ready. Enter App ID + Bearer token and click Connect.');
+    </script>
+</body>
+</html>
